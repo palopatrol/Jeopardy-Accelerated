@@ -1,0 +1,1279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Jeopardy board</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Limelight&family=Oswald:wght@500;700&family=Libre+Baskerville:wght@700&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: #fff;
+    font-family: Oswald, 'Arial Narrow', sans-serif; user-select: none; }
+  body { display: flex; flex-direction: column; padding: 1vw; gap: 1vw; }
+  #board { flex: 1; display: grid; grid-auto-flow: column; gap: .5vw; min-height: 0; }
+  .cell { background: var(--tile); display: flex; align-items: center; justify-content: center;
+    text-align: center; padding: .5vw; border: 0; font: 700 4vw Oswald, sans-serif; color: var(--accent);
+    text-shadow: .2vw .2vw 0 #000; }
+  .cat { color: #fff; font-size: 2vw; }
+  button { cursor: pointer; font-family: inherit; }
+  .used { color: transparent; text-shadow: none; }
+  #players { display: flex; justify-content: center; gap: 2vw; }
+  .player { flex: 1; max-width: 22vw; text-align: center; background: var(--tile); padding: .4vw; }
+  .name { font-size: 1.6vw; }
+  .score { font-size: 3vw; font-weight: 700; }
+  .neg { color: #ff7b7b; }
+  .ctl { opacity: .25; font-size: 1.4vw; width: 4vw; margin: 0 .5vw; background: none; color: #fff; border: 1px solid #fff; }
+  .ctl:hover { opacity: 1; }
+  #clue { position: fixed; inset: 0; background: var(--tile); display: none; flex-direction: column;
+    align-items: center; justify-content: center; padding: 6vw 8vw 14vw; text-align: center; cursor: pointer;
+    font: 700 4.2vw/1.35 'Libre Baskerville', Georgia, serif; text-shadow: .25vw .25vw 0 #000; }
+  #clue.open { display: flex; }
+  #answer { color: var(--accent); margin-top: 3vw; }
+  #clue + #players { position: relative; }
+  body.showing #players { position: fixed; left: 0; right: 0; bottom: 1vw; z-index: 2; }
+  #panel { display: flex; flex-direction: column; align-items: center; gap: 1.2vw; font: 500 2vw Oswald, sans-serif; margin-top: 2vw; cursor: default; }
+  #panel button, #panel input { font: 500 2vw Oswald, sans-serif; padding: .3vw 1.2vw; }
+  #panel input { width: 14vw; }
+  #panel .on { background: var(--accent); }
+  :root { --bg: #05061f; --tile: #0a18a8; --accent: #ffcc4d; }
+  body { background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--tile) 45%, var(--bg)), var(--bg) 75%); }
+  .cell, .player { border-radius: .7vw; border: 0;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--tile), #fff 22%), var(--tile) 45%, color-mix(in srgb, var(--tile), #000 40%));
+    box-shadow: inset 0 .15vw 0 #ffffff55, inset 0 -.3vw .5vw #0007, 0 .35vw .6vw #000a; }
+  button.cell:not(.used):hover { filter: brightness(1.25); transform: translateY(-.15vw); }
+  .cell.used { filter: brightness(.55); box-shadow: inset 0 .3vw .7vw #000a; }
+  .cat { border-bottom: .3vw solid var(--accent); }
+  #clue { background: radial-gradient(circle, color-mix(in srgb, var(--tile), #fff 12%), var(--tile) 45%, color-mix(in srgb, var(--tile), #000 55%));
+    box-shadow: inset 0 0 0 .6vw var(--accent), inset 0 0 6vw #000a; }
+  .score { cursor: text; }
+  .score input { width: 80%; font: inherit; text-align: center; }
+  #theme { position: fixed; top: 1vw; right: 1vw; z-index: 3; display: none; flex-direction: column; gap: .6vw;
+    background: #000e; padding: 1.2vw; border-radius: .7vw; font-size: 1.4vw; }
+  #theme.open { display: flex; }
+  #theme button, #theme input { font: inherit; padding: .2vw .8vw; }
+  #theme input { width: 9vw; margin-left: .6vw; }
+  #menuBtn { position: fixed; top: .3vw; right: .3vw; z-index: 5; font-size: 1.1vw; padding: .2vw .8vw; opacity: .7; }
+  #theme { inset: 2.6vw 2vw 2vw; overflow: auto; }
+  #theme .bar { display: flex; flex-wrap: wrap; gap: .5vw; align-items: center; }
+  #theme input.wide { width: 40vw; }
+  #theme textarea { width: 100%; min-height: 8vw; font: 1.1vw monospace; }
+  body { flex-direction: row; }
+  #side { width: 18vw; display: flex; flex-direction: column; gap: 1vw; min-height: 0; }
+  #board { min-width: 0; }
+  #players, body.showing #players { position: static; flex: 1; flex-direction: column; justify-content: flex-start; gap: .8vw; overflow: auto; }
+  .player { flex: none; max-width: none; width: 100%; }
+  #clue { left: 19.5vw; padding: 4vw; }
+  #brand { text-align: center; }
+  #brand img { display: block; width: 100%; max-height: 13vw; object-fit: contain; }
+  #badge { border: .25vw solid var(--accent); border-radius: 1vw; padding: .8vw; background: var(--tile); box-shadow: 0 .4vw .8vw #000a; }
+  #badge b { display: block; font-size: 3vw; line-height: 1.1; color: var(--accent); overflow-wrap: anywhere; }
+  #badge div { font-size: 1.3vw; }
+  :root { --cat: #0a18a8; }
+  #side, #players, body.showing #players { gap: .5vw; }
+  .player { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+  .player .name { font-size: 2vw; }
+  .player .score { width: 100%; font-size: 3.6vw; }
+  #brand { background: var(--tile); border-radius: .7vw; }
+  .cell.cat { background: linear-gradient(160deg, color-mix(in srgb, var(--cat), #fff 22%), var(--cat) 45%, color-mix(in srgb, var(--cat), #000 40%)); }
+  #badge b { font-family: Limelight, Georgia, serif; font-weight: 400; font-size: 2.6vw; }
+  #menuBtn { position: static; opacity: 1; font: 500 1.3vw Oswald, sans-serif; padding: .4vw; color: #fff; border: 0; border-radius: .7vw;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--tile), #fff 22%), var(--tile) 45%, color-mix(in srgb, var(--tile), #000 40%));
+    box-shadow: inset 0 .15vw 0 #ffffff55, inset 0 -.3vw .5vw #0007, 0 .35vw .6vw #000a; }
+  #menuBtn:hover { filter: brightness(1.25); }
+  #theme { inset: 2vw 2vw 2vw 19.5vw; }
+  #badge { background: linear-gradient(160deg, color-mix(in srgb, var(--tile), #fff 30%), var(--tile) 45%, color-mix(in srgb, var(--tile), #000 50%));
+    box-shadow: inset 0 .2vw 0 #ffffff66, inset 0 -.5vw .8vw #0008, 0 .5vw 1vw #000c; }
+  #badge b { text-shadow: 0 .1vw 0 color-mix(in srgb, var(--accent), #000 30%), 0 .2vw 0 color-mix(in srgb, var(--accent), #000 50%),
+    0 .3vw 0 color-mix(in srgb, var(--accent), #000 70%), 0 .6vw .6vw #000c; }
+  #badge div { text-shadow: .1vw .15vw 0 #000; }
+  #pic { display: none; max-width: 100%; max-height: 24vw; min-height: 0; margin-top: 2vw; border: .3vw solid var(--accent); border-radius: .7vw; }
+  #menuBtn { background: none; box-shadow: none; opacity: .35; font-size: 1vw; padding: .1vw; }
+  #menuBtn:hover { opacity: .9; }
+  #menuBtn { opacity: .65; border: 1px solid color-mix(in srgb, var(--accent), transparent 55%); border-radius: .6vw; padding: .35vw;
+    background: color-mix(in srgb, var(--tile), #000 30%); box-shadow: 0 .25vw .5vw #0008; }
+  #menuBtn:hover { opacity: 1; }
+  #theme { padding: 0 1.6vw 1.6vw; gap: .7vw; border: .25vw solid var(--accent); border-radius: 1vw; box-shadow: 0 1vw 3vw #000c;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--tile), #000 35%), var(--bg)); }
+  #theme > * { flex-shrink: 0; }
+  #theme header { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center;
+    padding: 1vw 0 .6vw; background: color-mix(in srgb, var(--tile), #000 35%); border-bottom: .2vw solid var(--accent); }
+  #theme header b { font: 400 2.4vw Limelight, Georgia, serif; color: var(--accent); text-shadow: 0 .25vw .3vw #000; }
+  #theme h3 { margin-top: 1vw; color: var(--accent); font-weight: 500; letter-spacing: .08em; text-transform: uppercase;
+    border-left: .4vw solid var(--accent); padding-left: .7vw; }
+  #theme button, #theme input::file-selector-button { font: inherit; color: #fff; border: 0; border-radius: .5vw; padding: .3vw 1vw; cursor: pointer;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--tile), #fff 30%), var(--tile) 55%, color-mix(in srgb, var(--tile), #000 30%));
+    box-shadow: inset 0 .1vw 0 #ffffff55, 0 .2vw .4vw #0009; }
+  #theme button:hover { filter: brightness(1.25); }
+  #theme input:not([type=file]), #theme textarea { color: #fff; background: #0006; border: 1px solid #ffffff40; border-radius: .4vw; padding: .3vw .6vw; }
+  #theme input:focus, #theme textarea:focus { outline: .15vw solid var(--accent); }
+  #theme details { background: #ffffff12; border-radius: .6vw; padding: .6vw 1vw; line-height: 2.4; }
+  #theme summary { cursor: pointer; }
+  #menuBtn { background: #4a4d55; color: #e6e6e6; border: 1px solid #777b85; opacity: .85; }
+  #theme button.save { width: 100%; font-size: 2vw; font-weight: 700; padding: .8vw; margin-top: .4vw; color: #111;
+    background: var(--accent); box-shadow: 0 .35vw .8vw #000a; }
+  #players, body.showing #players { overflow: hidden; min-height: 0; }
+  #players .player { flex: 1 1 0; min-height: 0; container-type: size; overflow: hidden; padding: 0; gap: 0; }
+  #players .name, #players .score { line-height: 1.15; max-width: 94%; width: auto; padding: 0 3cqw; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; cursor: text; border: 2px dashed transparent; border-radius: .5vw; flex-shrink: 0; }
+  #players .name { font-size: min(20cqh, 11cqw); }
+  #players .score { font-size: min(32cqh, 18cqw); }
+  #players .name:hover, #players .score:hover { border-color: var(--accent); background: #ffffff26; }
+  #players input { font: inherit; width: 70cqw; text-align: center; border: 0; }
+  .row { display: flex; gap: 4cqw; flex-shrink: 0; }
+  #players .ctl { opacity: 1; margin: 0; width: 22cqw; font-size: min(18cqh, 10cqw); line-height: 1.1; border: 0; border-radius: 99px;
+    background: linear-gradient(#0003, #0007); box-shadow: inset 0 1px 0 #ffffff55, inset 0 -2px 3px #0006, 0 2px 4px #0008; }
+  #players .ctl:hover { filter: brightness(1.6); }
+  /* more than four players: each panel becomes one line so the text stays readable */
+  #players .player.compact { flex-direction: row; justify-content: space-between; padding: 0 3%; }
+  #players .compact .name { font-size: min(40cqh, 8cqw); max-width: 42%; }
+  #players .compact .score { font-size: min(48cqh, 9cqw); }
+  #players .compact .row { gap: 2cqw; }
+  #players .compact .ctl { width: 11cqw; font-size: min(42cqh, 8cqw); }
+  #players .name, #players .score { border: 0; border-radius: 99px; padding: .1em .5em; transition: background .2s, box-shadow .2s; }
+  #players .name:hover, #players .score:hover { border: 0; background: #ffffff1f; box-shadow: inset 0 .1vw .3vw #0006, 0 0 .7vw color-mix(in srgb, var(--accent), transparent 55%); }
+  #theme { gap: .8vw; }
+  #theme .bar { gap: .8vw; }
+  #theme label, #theme .lbl { display: grid; grid-template-columns: 12vw auto; gap: .8vw; align-items: center; justify-content: start; }
+  #theme .lbl { display: block; width: 12vw; }
+  #theme h3 { border: 0; border-bottom: 1px solid color-mix(in srgb, var(--accent), transparent 60%); padding: 0 0 .3vw; margin: 1vw 0 0; }
+  #theme input { margin: 0; }
+  #theme br { display: none; }
+  #theme details { background: none; border-radius: 0; padding: 0; line-height: 1.5; border-bottom: 1px solid #ffffff20; }
+  #theme details > * { margin-bottom: .8vw; }
+  #theme button.sw { width: 2.4vw; height: 2.4vw; padding: 0; border-radius: 50%; }
+  #theme input[type=color] { width: 3vw; height: 2.2vw; padding: .1vw; }
+  #theme input[type=file] { width: auto; margin: 0; padding: 0; }
+  #theme input::file-selector-button { margin: 0 .8vw 0 0; }
+  #theme summary { font-size: 1.6vw; color: var(--accent); padding: .5vw .8vw; border-radius: .5vw; border: 1px solid color-mix(in srgb, var(--accent), transparent 65%);
+    background: linear-gradient(160deg, color-mix(in srgb, var(--tile), #fff 18%), var(--tile) 55%, color-mix(in srgb, var(--tile), #000 30%)); }
+  #theme summary:hover { filter: brightness(1.2); }
+  #theme details { border: 0; }
+  #theme details .bar { margin-bottom: .8vw; }
+  #back { position: absolute; top: 1.6vw; left: 1.6vw; font: 500 1.4vw Oswald, sans-serif; color: #fff; border: 0; border-radius: 99px; padding: .4vw 1.3vw;
+    background: linear-gradient(#0003, #0007); box-shadow: inset 0 1px 0 #ffffff55, 0 2px 5px #0008; }
+  #back:hover { filter: brightness(1.6); }
+  .cell.used { color: #ffffff66; font-size: 2.2vw; }
+  #question, #answer { text-transform: uppercase; }
+  button.cell { transition: transform .15s, filter .15s; }
+  button.cell:not(.used):active { transform: scale(.95); }
+  body.intro .cell, body.intro .player { animation: drop .45s ease-out backwards; }
+  #clue.open { animation: zoom .4s cubic-bezier(.2,.8,.2,1); }
+  #clue.open #question, #answer:not(:empty), #pic { animation: rise .45s ease-out backwards; }
+  #clue.open #question { animation-delay: .2s; }
+  #players .score.bump { animation: bump .45s ease-out; }
+  #theme.open { animation: rise .25s ease-out; }
+  @keyframes drop { from { opacity: 0; transform: translateY(-2vw) scale(.92); } }
+  @keyframes zoom { from { opacity: 0; transform: scale(.15); } }
+  @keyframes rise { from { opacity: 0; transform: translateY(1.5vw); } }
+  @keyframes bump { 40% { transform: scale(1.35); color: var(--accent); } }
+  #main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: .8vw; }
+  #finalBtn { display: none; font: 400 2.6vw Limelight, Georgia, serif; padding: .7vw; border: .25vw solid var(--accent); border-radius: .8vw; color: var(--accent);
+    background: linear-gradient(160deg, color-mix(in srgb, var(--tile), #fff 22%), var(--tile) 45%, color-mix(in srgb, var(--tile), #000 40%));
+    box-shadow: 0 .35vw .8vw #000a; animation: rise .45s ease-out; }
+  #finalBtn:hover { filter: brightness(1.25); }
+  .cell { min-width: 0; min-height: 0; overflow: hidden; }
+  #players .name, #players .score { text-overflow: clip; }
+  #theme button.reset { width: 100%; padding: .35vw; background: #5a5d66; color: #fff; }
+  .dot { display: inline-block; width: .8em; height: .8em; border-radius: 50%; background: #2ee66b; box-shadow: 0 0 .5vw #2ee66b; margin-right: .4em; }
+  #players input, #panel input { border: 2px solid var(--accent); border-radius: 99px; color: #111; outline: 0;
+    background: linear-gradient(#d9dbe4, #fff 55%, #eef0f6); box-shadow: inset 0 .2vw .4vw #0006, 0 .25vw .5vw #0008; }
+  #panel input { padding: .4vw 1.2vw; }
+  #panel button, #end button, #endBtn { border: 0; border-radius: 99px; color: #fff; cursor: pointer;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--tile), #fff 30%), var(--tile) 55%, color-mix(in srgb, var(--tile), #000 35%));
+    box-shadow: inset 0 .15vw 0 #ffffff66, inset 0 -.25vw .4vw #0007, 0 .3vw .6vw #000a; }
+  #panel button:hover, #end button:hover, #endBtn:hover { filter: brightness(1.25); }
+  #endBtn { font: 500 1.2vw Oswald, sans-serif; padding: .4vw; }
+  #end { position: fixed; inset: 0; z-index: 6; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 1vw;
+    padding: 2vw; background: radial-gradient(circle, color-mix(in srgb, var(--tile), #fff 12%), var(--tile) 40%, var(--bg));
+    box-shadow: inset 0 0 0 .6vw var(--accent); }
+  #end.open { display: flex; animation: rise .4s ease-out; }
+  #end h1 { font: 400 4.5vw Limelight, Georgia, serif; color: var(--accent); text-shadow: 0 .4vw .5vw #000; text-align: center; }
+  #end .place { display: flex; justify-content: space-between; gap: 2vw; width: 44vw; padding: .4vw 2vw; font-size: 1.9vw; border-radius: 99px;
+    background: linear-gradient(#ffffff22, #0005); box-shadow: inset 0 1px 0 #ffffff55, 0 .3vw .6vw #0008; }
+  #end .place.first { border: .2vw solid var(--accent); color: var(--accent); }
+  #end .champ { font-size: 6vw; font-weight: 700; text-align: center; max-width: 90vw; overflow-wrap: anywhere; animation: drop .7s ease-out; }
+  #end button { font: 500 1.8vw Oswald, sans-serif; padding: .6vw 2vw; margin: 0 .6vw; }
+  /* TV safe: the whole game, pop-up screens included, sits in the middle 90% */
+  html { background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--tile) 45%, var(--bg)), var(--bg) 75%) var(--bg); }
+  body { background: none; }
+  body { transform: scale(.9); transform-origin: center; }
+  #theme { background: color-mix(in srgb, var(--tile), #000 68%); }
+  #theme header { background: color-mix(in srgb, var(--tile), #000 68%); }
+  #theme, #theme textarea, #end { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--tile), #fff 20%) transparent; }
+  #menuBtn { background: color-mix(in srgb, var(--tile), #000 45%); border-color: color-mix(in srgb, var(--tile), #fff 15%); color: #fff; }
+  /* fixed boxes, so a long name never moves the dollar amount */
+  #players .name { width: 94%; max-width: 94%; height: 30cqh; line-height: 30cqh; padding-top: 0; padding-bottom: 0; }
+  #players .compact .name { width: 44cqw; max-width: 44cqw; height: 80cqh; line-height: 80cqh; text-align: left; }
+  #players .compact .score { width: 24cqw; max-width: 24cqw; text-align: center; }
+  #theme summary .del { float: right; font-size: 1.1vw; padding: .1vw .8vw; }
+  #players .name { display: flex; align-items: center; justify-content: center; white-space: normal; overflow-wrap: break-word; line-height: 1.05; border-radius: .8vw; }
+  #players .compact .name { justify-content: flex-start; line-height: 1.05; }
+  #theme details input:not([type=file]) { width: 30vw; }
+  #endBtn, #menuBtn, #undoBtn { flex: none; font: 500 1.2vw Oswald, sans-serif; padding: .4vw; border: 0; border-radius: 99px; color: #fff; opacity: 1; cursor: pointer;
+    box-shadow: inset 0 .15vw 0 #ffffff55, inset 0 -.25vw .4vw #0007, 0 .3vw .6vw #000a; }
+  #menuBtn, #undoBtn { background: linear-gradient(160deg, color-mix(in srgb, var(--tile), #000 25%), color-mix(in srgb, var(--tile), #000 45%) 55%, color-mix(in srgb, var(--tile), #000 65%)); }
+  #menuBtn:hover, #undoBtn:hover { filter: brightness(1.3); }
+  #undoBtn:disabled { opacity: .5; cursor: default; }
+  /* a selected clue covers the whole screen, past the TV safe margin */
+  #clue { inset: -5.6vh -5.6vw; box-shadow: none; padding: 10vh 10vw; }
+  #back { top: 9vh; left: 8vw; }
+  #clue.open { animation-duration: .65s; }
+  body.intro .cell, body.intro .player { animation-duration: .7s; }
+  #theme .warn { font-weight: 300; opacity: .6; font-size: 1.1vw; }
+  body { overflow: visible; }
+  #menuBtn, body.showing #players { z-index: auto; }
+  #clue { z-index: 2; }
+  #theme details.dd > summary { background: none; border: 2px dashed var(--accent); }
+  #badge div.sub { font-size: calc(1.3vw * var(--k, 1)); }
+  #badge b { font-size: calc(2.6vw * var(--k, 1)); }
+  #theme.open.closing { animation: leave .25s ease-in forwards; }
+  @keyframes leave { to { opacity: 0; transform: translateY(2vw) scale(.97); } }
+  #panel input { width: 28vw; text-align: center; }
+  #finalBtn { border-radius: 99px; box-shadow: inset 0 .25vw 0 #ffffff66, inset 0 -.5vw .8vw #0008, 0 .5vw 0 color-mix(in srgb, var(--tile), #000 65%), 0 .9vw 1.2vw #000c; margin-bottom: .6vw; }
+  #finalBtn:active { transform: translateY(.3vw); }
+  .row2 { display: grid; grid-template-columns: 1fr auto; gap: 1.5vw; width: 44vw; align-items: center; text-align: left; }
+  .row2 div { display: flex; gap: .6vw; justify-content: flex-end; }
+  #panel .dim { opacity: .45; }
+  #panel .picked { outline: .25vw solid var(--accent); }
+  .teams { display: flex; flex-wrap: wrap; justify-content: center; gap: 1vw; }
+  #panel button.home { position: absolute; bottom: 8vh; left: 50%; transform: translateX(-50%); font-size: 1.3vw; background: color-mix(in srgb, var(--tile), #000 50%); }
+  #control { flex: none; text-align: center; font: 500 1.1vw Oswald, sans-serif; color: var(--accent); overflow-wrap: anywhere; }
+  #players .player.turn { outline: .25vw solid var(--accent); outline-offset: -.25vw; }
+  #clue { padding-bottom: 18vh; }
+  #panel button.yes { background: linear-gradient(160deg, #3fc56f, #16803d 55%, #0c5427); }
+  #panel button.no { background: linear-gradient(160deg, #e8606a, #b01e2c 55%, #741019); }
+  #panel button:disabled { filter: grayscale(1); opacity: .4; cursor: default; }
+  .team { display: inline-block; width: .7em; height: .7em; margin-right: .4em; border-radius: 50%; border: 2px solid #fff; }
+  #panel .row2 input { width: 18vw; }
+  #panel.enter > * { animation: pop .5s cubic-bezier(.2,.8,.2,1) backwards; }
+  #panel.enter > :nth-child(2) { animation-delay: .08s; }
+  #panel.enter > :nth-child(3) { animation-delay: .16s; }
+  @keyframes pop { from { opacity: 0; translate: 0 2vw; scale: .9; } }
+  #panel .hint { font: 500 1.4vw Oswald, sans-serif; color: var(--accent); text-shadow: none; }
+  #panel:empty { display: none; }
+  #clue:has(#panel:empty), #clue.solo { padding-bottom: 10vh; }
+  .wrow { display: grid; grid-template-columns: 14vw 20vw 20vw; gap: 1.2vw; align-items: center; text-align: left; }
+  #panel .wrow input { width: 100%; }
+  #panel .wrow input:disabled { opacity: .45; }
+  .pitytag { display: flex; align-items: center; gap: .6vw; color: var(--accent); white-space: nowrap; text-shadow: none; }
+  #panel .wrow input.pity { background: var(--accent); border-color: #fff; min-width: 0; }
+  #control { color: #fff; }
+  #control .who { color: var(--accent); }
+  #finalSide { flex: none; font: 500 1.2vw Oswald, sans-serif; padding: .4vw; border: 0; border-radius: 99px; color: #fff; cursor: pointer;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--tile), #000 25%), color-mix(in srgb, var(--tile), #000 45%) 55%, color-mix(in srgb, var(--tile), #000 65%));
+    box-shadow: inset 0 .15vw 0 #ffffff55, inset 0 -.25vw .4vw #0007, 0 .3vw .6vw #000a; }
+  #finalSide:hover { filter: brightness(1.3); }
+  #end button.minor { font-size: 1.2vw; padding: .3vw 1.2vw; opacity: .7; background: color-mix(in srgb, var(--tile), #fff 30%); }
+  #end button.major { font-size: 2.6vw; padding: .8vw 3vw; color: #111; background: linear-gradient(#ffe08a, #ffcc4d 55%, #e0a820); }
+  /* wager rows stay centred; the pity box hangs off to the right */
+  .wrow { position: relative; display: grid; grid-template-columns: 1fr 18vw; width: 44vw; gap: 1.5vw; }
+  .wrow .pitytag { position: absolute; left: calc(100% + 1.2vw); top: 50%; transform: translateY(-50%); }
+  #panel .wrow input.pity { width: 100%; }
+  #end button.minor { position: absolute; bottom: 5vh; left: 50%; transform: translateX(-50%); margin: 0; }
+  #brand { position: relative; cursor: pointer; transition: transform .2s, filter .2s; }
+  #brand:hover, #brand:focus-visible { transform: scale(1.03); filter: brightness(1.2); }
+  #brand::after { content: "Show Title Screen"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; border-radius: .9vw;
+    background: #000b; color: #fff; font: 500 1.4vw Oswald, sans-serif; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #brand:hover::after, #brand:focus-visible::after { opacity: 1; }
+  #title { position: fixed; inset: -5.6vh -5.6vw; z-index: 8; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 2vw;
+    padding: 9vh 10vw; text-align: center; background: radial-gradient(circle, color-mix(in srgb, var(--tile), #fff 15%), var(--tile) 35%, var(--bg)); }
+  #title.open { display: flex; animation: titleIn .7s cubic-bezier(.2,.8,.2,1); }
+  #title.open.leaving { animation: titleOut .6s ease-in forwards; }
+  #title.open > * { animation: titleRise .8s cubic-bezier(.2,.8,.2,1) backwards; }
+  #title.open > :nth-child(2) { animation-delay: .15s; }
+  #title.open > :nth-child(3) { animation-delay: .3s; }
+  #title.open > button { animation-delay: .5s; }
+  #title .big { font: 400 calc(12vw * var(--k, 1))/1.1 Limelight, Georgia, serif; color: var(--accent); max-width: 100%; overflow-wrap: anywhere;
+    text-shadow: 0 .3vw 0 color-mix(in srgb, var(--accent), #000 40%), 0 .7vw 0 color-mix(in srgb, var(--accent), #000 70%), 0 1.5vw 2vw #000c; }
+  #title .sub { font: 500 calc(3.5vw * var(--k, 1)) Oswald, sans-serif; text-shadow: 0 .3vw .4vw #000; }
+  #title img { max-width: 70vw; max-height: 55vh; object-fit: contain; }
+  #title button { font: 700 4vw Oswald, sans-serif; margin-top: 2vw; padding: 1vw 6vw; border: 0; border-radius: 99px; color: #111; cursor: pointer;
+    background: linear-gradient(#ffe08a, #ffcc4d 55%, #e0a820); box-shadow: inset 0 .25vw 0 #fff9, inset 0 -.5vw .8vw #0005, 0 .6vw 0 #8a6412, 0 1.2vw 2vw #000c; }
+  #title button:hover { filter: brightness(1.12); }
+  @keyframes titleIn { from { opacity: 0; transform: scale(1.15); } }
+  @keyframes titleOut { to { opacity: 0; transform: scale(1.25); } }
+  @keyframes titleRise { from { opacity: 0; transform: translateY(4vw) scale(.85); } }
+  body.waiting #side, body.waiting #main { visibility: hidden; }
+  body.intro #brand, body.intro #side > button, body.intro #control { animation: drop .7s ease-out backwards; }
+  #title.open > .big, #title.open > img:first-child { animation: titleRise .8s .15s cubic-bezier(.2,.8,.2,1) backwards, pulse 1.8s 1s ease-in-out infinite alternate; }
+  @keyframes pulse {
+    from { scale: 1; filter: drop-shadow(0 0 0 rgba(255, 204, 77, 0)); }
+    to { scale: 1.08; filter: drop-shadow(0 0 2.5vw rgba(255, 204, 77, .75)); }
+  }
+  /* Settings fills the screen; its contents stay inside the TV safe area */
+  #theme { inset: -5.6vh -5.6vw; z-index: 7; border: 0; border-radius: 0; box-shadow: none; padding: 5.6vh 7vw; }
+  #theme header { top: 0; }
+  #theme header::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 6vh; background: inherit; }
+  #theme.open { animation: settingsIn .45s cubic-bezier(.2,.8,.2,1); }
+  #theme.open.closing { animation: leave .25s ease-in forwards; }
+  @keyframes settingsIn { from { opacity: 0; transform: translateY(3vw) scale(.97); } }
+  #finalBtn { max-height: 9vw; overflow: hidden; flex: none; animation: finalIn .8s .25s cubic-bezier(.2,.8,.2,1) backwards; }
+  body.intro #finalBtn { animation: finalDrop .8s .7s cubic-bezier(.2,.8,.2,1) backwards; }
+  @keyframes finalDrop { from { opacity: 0; translate: 0 3vw; scale: .9; } }
+  @keyframes finalIn { from { opacity: 0; max-height: 0; padding-block: 0; border-width: 0; margin: 0; translate: 0 3vw; scale: .9; } }
+  #toast { position: fixed; bottom: 2vw; left: 50%; z-index: 10; max-width: 60vw; text-align: center; padding: .6vw 1.8vw; border-radius: 99px;
+    font: 500 1.4vw Oswald, sans-serif; color: #111; background: var(--accent); box-shadow: 0 .4vw 1vw #000b;
+    opacity: 0; pointer-events: none; translate: -50% 2vw; transition: opacity .35s, translate .35s; }
+  #toast.show { opacity: 1; translate: -50% 0; }
+  #end.ask { z-index: 9; }
+</style>
+</head>
+<body class="waiting">
+<div id="side"><div id="brand"></div><button id="endBtn">&#127942; Leaderboard</button><button id="menuBtn">&#9881;&#65038; Settings</button><button id="finalSide">&#9733; Final Jeopardy</button><div id="players"></div><div id="control"></div><button id="undoBtn">&#8630; Undo</button></div>
+<div id="main"><div id="board"></div><button id="finalBtn">&#9733; Final Jeopardy</button></div>
+<div id="title"></div>
+<div id="toast"></div>
+<div id="end"></div>
+<div id="clue"><button id="back">&#8617;&#65038; Back</button><div id="question"></div><img id="pic" alt=""><div id="answer"></div><div id="panel"></div></div>
+<div id="theme"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<script id="game">
+document.getElementById("seed")?.remove();
+const SOURCE = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+// ===== EDIT YOUR GAME HERE =====
+const PLAYERS = ["Player 1", "Player 2", "Player 3"]; // add or remove names (up to 9 for number keys)
+const VALUES = [200, 400, 600, 800, 1000];             // one value per row
+const CATEGORY_COUNT = 5;                              // number of columns
+const DAILY_DOUBLES = 2;                               // how many are hidden on the board
+// Each category: a name, then one [clue, answer] pair per value, easiest first.
+// To write real clues, replace this whole block with a list like:
+// const GAME = [ { name: "Soccer", clues: [["clue", "answer"], ["clue", "answer"]] }, ... ];
+const GAME = Array.from({ length: CATEGORY_COUNT }, (_, c) => ({
+  name: "Category " + (c + 1),
+  clues: VALUES.map(v => [`Category ${c + 1} clue for $${v}`, `What is answer ${c + 1}-${v}?`])
+}));
+const FINAL = { category: "Final category", clue: "Your Final Jeopardy clue", answer: "What is the final answer?" };
+// ===============================
+
+const DATA_KEY = "jeopardy-data";
+let data = { players: PLAYERS, values: VALUES, dd: DAILY_DOUBLES, game: GAME, final: FINAL };
+try { data = JSON.parse(localStorage.getItem(DATA_KEY)) || data; } catch (e) {}
+let KEY = "jeopardy-state-" + data.game.length + "x" + data.values.length + "x" + data.players.length + "-" + data.dd;
+function fresh() {
+  const ids = data.game.flatMap((cat, c) => cat.clues.map((_, r) => c + "-" + r));
+  const dd = [];
+  while (dd.length < Math.min(data.dd, ids.length)) dd.push(ids.splice(Math.floor(Math.random() * ids.length), 1)[0]);
+  return { used: [], dd, scores: data.players.map(() => 0) };
+}
+let state = null;
+try { state = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+var past, last;
+const save = () => { remember(); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} autosave(); };
+state = state || fresh(); save();
+past = []; last = JSON.stringify(state);
+const $ = id => document.getElementById(id);
+let wagerer = null, current = null, value = 0, step = 0, locked = false;
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  e.className = cls; e.textContent = text;
+  return e;
+}
+
+function draw() {
+  $("board").replaceChildren();
+  $("board").style.gridTemplateColumns = `repeat(${data.game.length}, 1fr)`;
+  $("board").style.gridTemplateRows = `1.2fr repeat(${data.values.length}, 1fr)`;
+  data.game.forEach((cat, c) => {
+    $("board").append(el("div", "cell cat", cat.name));
+    cat.clues.forEach((clue, r) => {
+      const id = c + "-" + r;
+      const b = el("button", "cell" + (state.used.includes(id) ? " used" : ""), "$" + data.values[r]);
+      b.onclick = () => open(clue, data.values[r], id);
+      if (state.used.includes(id)) {
+        b.textContent = "\u21BA";
+        b.title = "Make this clue clickable again";
+        b.onclick = () => { state.used = state.used.filter(x => x !== id); save(); draw(); };
+      }
+      $("board").append(b);
+    });
+  });
+  $("players").replaceChildren();
+  data.players.forEach((name, i) => {
+    const box = el("div", "player", "");
+    const score = el("div", "score" + (state.scores[i] < 0 ? " neg" : ""),
+      (state.scores[i] < 0 ? "-$" : "$") + Math.abs(state.scores[i]));
+    score.onclick = () => editScore(i, score);
+    const minus = el("button", "ctl", "−"), plus = el("button", "ctl", "+");
+    minus.onclick = () => addScore(i, -1);
+    plus.onclick = () => addScore(i, 1);
+    tint(box, i);
+    if (data.players.length > 4) box.classList.add("compact");
+    const title = el("div", "name", name), row = el("div", "row", "");
+    title.onclick = () => editName(i, title);
+    title.title = "Click to rename"; score.title = "Click to change score";
+    row.append(minus, plus);
+    box.append(title, score, row);
+    $("players").append(box);
+  });
+  const c = state.control, last = data.players[state.lastControl];
+  const who = name => el("span", "who", name);
+  $("control").replaceChildren(...(data.players[c] ? [who(data.players[c]), " is in control of the board"]
+    : last ? ["Control unknown \u00B7 last: ", who(last)] : ["Control unknown"]));
+  document.querySelectorAll("#players .player")[c ?? -1]?.classList.add("turn");
+  status();
+  fit();
+}
+
+function editScore(i, box) {
+  const input = el("input", "", "");
+  input.value = state.scores[i];
+  box.onclick = null;
+  box.replaceChildren(input);
+  let cancelled = false;
+  input.onkeydown = e => {
+    if (e.key === "Escape") cancelled = true;
+    if (e.key === "Enter" || e.key === "Escape") input.blur();
+  };
+  input.onblur = () => {
+    const n = parseInt(input.value.replace(/[$,\s]/g, ""), 10);
+    if (!cancelled && !Number.isNaN(n)) { state.scores[i] = n; save(); }
+    // restore only this score, so the click that closed the box still works
+    const v = state.scores[i];
+    box.textContent = (v < 0 ? "-$" : "$") + Math.abs(v);
+    box.classList.toggle("neg", v < 0);
+    setTimeout(() => box.onclick = () => editScore(i, box));
+  };
+  input.focus(); input.select();
+}
+
+const THEMES = {
+  Classic: ["#05061f", "#0a18a8", "#ffcc4d", "#0a18a8"],
+  Crimson: ["#1a0306", "#8c1024", "#ffd9a0", "#8c1024"],
+  Pitch: ["#03150a", "#0f6b35", "#f4ff6b", "#0f6b35"],
+  Violet: ["#12041f", "#4b1a8c", "#7ef0ff", "#4b1a8c"],
+  Slate: ["#0c0e12", "#343b49", "#ff9f43", "#343b49"],
+  Marilyn: ["#2a0616", "#c2186b", "#ffe3ef", "#c2186b"]
+};
+const VARS = ["--bg", "--tile", "--accent", "--cat"];
+let colours = THEMES.Classic;
+try { colours = JSON.parse(localStorage.getItem("jeopardy-colours")) || colours; } catch (e) {}
+function paint(next) {
+  next = VARS.map((_, i) => next[i] || THEMES.Classic[i]);
+  colours = next;
+  VARS.forEach((v, i) => document.documentElement.style.setProperty(v, next[i]));
+  try { localStorage.setItem("jeopardy-colours", JSON.stringify(next)); } catch (e) {}
+}
+const menu = () => document.getElementById("theme");
+function closeMenu() {
+  if (unsaved) toast("Unsaved changes were not kept.");
+  unsaved = false;
+  menu().classList.add("closing");
+  setTimeout(() => menu().classList.remove("open", "closing"), 240);
+}
+var toastTimer, unsaved = false;
+function toast(text) {
+  const t = document.getElementById("toast");
+  t.textContent = text; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2800);
+}
+function alert(text) { toast(text); }
+function askReset() {
+  const end = document.getElementById("end"), bar = el("div", "", "");
+  const btn = (text, action) => { const b = el("button", "", text); b.onclick = action; return b; };
+  bar.append(btn("\u21A9\uFE0E Cancel", closeEnd), btn("\u21BA Yes, reset", () => {
+    state = fresh(); value = 0; save(); close(); draw(); closeEnd(); toast("Scores and tiles were reset.");
+  }));
+  end.replaceChildren(el("h1", "", "Reset scores and tiles?"), el("p", "", "Are you sure you want to do that?"), bar);
+  end.classList.add("open", "ask");
+}
+function saveData(next) {
+  try {
+    sessionStorage.setItem("jeopardy-toast", "Settings saved. Scores and tiles were reset.");
+    localStorage.setItem(DATA_KEY, JSON.stringify(next));
+    Object.keys(localStorage).filter(k => k.startsWith("jeopardy-state")).forEach(k => localStorage.removeItem(k));
+    sessionStorage.setItem("jeopardy-skip-title", "1"); location.reload();
+  } catch (e) { alert("Could not save."); }
+}
+function field(label, value, set) {
+  const row = el("label", "", label + " "), input = el("input", "wide", "");
+  input.value = value;
+  input.oninput = () => set(input.value);
+  row.append(input);
+  return row;
+}
+function parseText(text) {
+  const sep = text.includes("\t") ? "\t" : ",";
+  const rows = [[""]];
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i], row = rows[rows.length - 1];
+    if (ch === '"' && (quoted || row[row.length - 1] === "")) {
+      if (quoted && text[i + 1] === '"') { row[row.length - 1] += '"'; i++; } else quoted = !quoted;
+    } else if (ch === sep && !quoted) row.push("");
+    else if (ch === "\n" && !quoted) rows.push([""]);
+    else if (ch !== "\r") row[row.length - 1] += ch;
+  }
+  return rows;
+}
+// Columns: category, value, clue, answer. A category called FINAL is Final Jeopardy.
+function importRows(rows) {
+  const cats = new Map(), values = new Set();
+  let finalRound = data.final;
+  rows.forEach(r => {
+    const [name, v, clue, answer, image] = [0, 1, 2, 3, 4].map(i => String(r[i] ?? "").trim());
+    if (name.toUpperCase() === "FINAL") { finalRound = { category: v || "Final Jeopardy", clue, answer, image }; return; }
+    const n = parseInt(v.replace(/[$,\s]/g, ""), 10);
+    if (!name || Number.isNaN(n)) return; // skips the header and blank lines
+    values.add(n);
+    if (!cats.has(name)) cats.set(name, {});
+    cats.get(name)[n] = [clue, answer, image];
+  });
+  if (!cats.size) return alert("No rows found. Use: category, value, clue, answer");
+  const sorted = [...values].sort((x, y) => x - y);
+  saveData({ ...data, values: sorted, final: finalRound,
+    game: [...cats].map(([name, c]) => ({ name, clues: sorted.map(n => c[n] || ["(no clue)", ""]) })) });
+}
+let brand = { top: "", title: "Jeopardy", bottom: "", image: "" };
+try { brand = JSON.parse(localStorage.getItem("jeopardy-brand")) || brand; } catch (e) {}
+const SHADES = { Theme: "", Ruby: "#a3142f", Orange: "#b5540c", Emerald: "#0f7a44", Teal: "#0c6e7d", Purple: "#5b1e9e", Pink: "#a81f6c", Graphite: "#3a4150" };
+let shades = [];
+try { shades = JSON.parse(localStorage.getItem("jeopardy-shades")) || []; } catch (e) {}
+function tint(box, i) {
+  const c = shades[i];
+  if (c) box.style.background = `linear-gradient(160deg, color-mix(in srgb, ${c}, #fff 22%), ${c} 45%, color-mix(in srgb, ${c}, #000 40%))`;
+}
+function setShade(i, c) {
+  shades[i] = c;
+  try { localStorage.setItem("jeopardy-shades", JSON.stringify(shades)); } catch (e) {}
+  draw();
+}
+for (const [k, old, now] of [["top", "Welcome to", ""], ["title", "Trivia Night", "Jeopardy"], ["bottom", "Good luck", ""]])
+  if (brand[k] === old) brand[k] = now;
+function drawBrand() {
+  const box = document.getElementById("brand");
+  const badge = () => {
+    const d = el("div", "", "");
+    d.id = "badge";
+    const parts = [el("div", "sub", brand.top), el("b", "", brand.title), el("div", "sub", brand.bottom)];
+    parts.forEach((part, n) => part.style.setProperty("--k", (brand[["topSize", "titleSize", "bottomSize"][n]] || 100) / 100));
+    d.append(...parts);
+    box.replaceChildren(d);
+  };
+  if (!brand.image) return badge();
+  const img = el("img", "", "");
+  img.onerror = badge;
+  img.src = brand.image;
+  box.replaceChildren(img);
+  img.onload = () => fit();
+}
+function setBrand(key, v) {
+  brand[key] = v; drawBrand();
+  fit();
+  try { localStorage.setItem("jeopardy-brand", JSON.stringify(brand)); }
+  catch (e) { alert("That image is too large to save. Put it next to the HTML file and type its file name instead."); }
+}
+drawBrand();
+
+function imageField(label, value, set) {
+  const name = field(label, value && !value.startsWith("data:") ? value : "", v => set(v.trim()));
+  const input = name.querySelector("input"), pick = el("input", "", ""), box = el("div", "bar", "");
+  if (value && value.startsWith("data:")) input.placeholder = "Image added";
+  pick.type = "file"; pick.accept = "image/*";
+  pick.onchange = async () => {
+    if (!pick.files[0]) return;
+    const bmp = await createImageBitmap(pick.files[0]), c = document.createElement("canvas");
+    const k = Math.min(1, 1000 / Math.max(bmp.width, bmp.height));
+    c.width = bmp.width * k; c.height = bmp.height * k;
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    set(c.toDataURL("image/webp", .85));
+    input.value = ""; input.placeholder = "Image added - click Save changes";
+  };
+  const remove = el("button", "", "\u{1F5D1}\uFE0E Remove");
+  remove.onclick = () => { set(""); input.value = ""; input.placeholder = ""; pick.value = ""; };
+  box.append(name, pick, remove);
+  return box;
+}
+
+var gameHandle, writing = Promise.resolve();
+function gameCsv() {
+  const tile = (kind, id) => { const [c, r] = id.split("-").map(Number); return [kind, data.game[c].name, data.values[r], id]; };
+  const rows = [["type", "name", "amount", "position"],
+    ...data.players.map((n, i) => ["player", n, state.scores[i], i]),
+    ...state.used.map(id => tile("used", id)), ...state.dd.map(id => tile("daily", id))];
+  return "\uFEFF" + rows.map(row => row.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(",")).join("\n");
+}
+function autosave() {
+  status();
+  if (!gameHandle) return;
+  const text = gameCsv();
+  writing = writing.then(async () => {
+    const out = await gameHandle.createWritable();
+    await out.write(text);
+    await out.close();
+  }).catch(() => { gameHandle = null; status(); alert("Autosave stopped. Start it again."); });
+}
+async function startAutosave() {
+  if (!window.showSaveFilePicker) return alert("Autosave needs Chrome or Edge.");
+  try {
+    gameHandle = await showSaveFilePicker({ suggestedName: "jeopardy_game.csv", types: [{ accept: { "text/csv": [".csv"] } }] });
+    autosave(); themePanel();
+  } catch (e) {}
+}
+async function loadGame(file) {
+  const rows = parseText((await file.text()).replace(/^\uFEFF/, "")).filter(r => r.length > 3);
+  const players = rows.filter(r => r[0] === "player"), tiles = rows.filter(r => r[0] === "used" || r[0] === "daily");
+  const fits = tiles.every(([, name, amount, id]) => {
+    const [c, r] = id.split("-").map(Number);
+    return data.game[c]?.name === name && String(data.values[r]) === amount;
+  });
+  if (!players.length || players.length > 9 || !fits) return alert("That saved game doesn't match this board. Load its config first.");
+  data.players = players.map(r => r[1]);
+  KEY = "jeopardy-state-" + data.game.length + "x" + data.values.length + "x" + data.players.length + "-" + data.dd;
+  try { localStorage.setItem(DATA_KEY, JSON.stringify(data)); } catch (e) {}
+  const ids = kind => tiles.filter(r => r[0] === kind).map(r => r[3]);
+  state = { used: ids("used"), answered: ids("used"), dd: ids("daily"), scores: players.map(r => Number(r[2]) || 0) };
+  save(); close(); draw(); themePanel();
+}
+
+function questions(sep) {
+  const fileName = v => v && !v.startsWith("data:") ? v : "";
+  const rows = [["category", "value", "clue", "answer", "image"],
+    ...data.game.flatMap(cat => cat.clues.map((q, r) => [cat.name, data.values[r], q[0], q[1], fileName(q[2])])),
+    ["FINAL", data.final.category, data.final.clue, data.final.answer, fileName(data.final.image)]];
+  return rows.map(row => row.map(v => '"' + String(v ?? "").replace(/"/g, '""') + '"').join(sep)).join("\n");
+}
+// settings, questions and pictures, without scores
+function configText() {
+  const settings = { "jeopardy-data": JSON.stringify(data) };
+  Object.keys(localStorage).filter(k => k.startsWith("jeopardy-") && !/^jeopardy-(state|seed)/.test(k))
+    .forEach(k => settings[k] = localStorage.getItem(k));
+  return JSON.stringify({ app: "jeopardy", settings }, null, 2);
+}
+function download(name, text, type) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([text], { type }));
+  link.download = name;
+  link.click();
+}
+async function loadConfig(file) {
+  try {
+    const { app, settings } = JSON.parse(await file.text());
+    const next = JSON.parse(settings["jeopardy-data"]);
+    if (app !== "jeopardy" || !next.players.length || !next.values.length || !next.game.length || !next.final) throw 0;
+    Object.keys(localStorage).filter(k => k.startsWith("jeopardy-") && k !== "jeopardy-seed").forEach(k => localStorage.removeItem(k));
+    Object.entries(settings).filter(([k]) => k.startsWith("jeopardy-")).forEach(([k, v]) => localStorage.setItem(k, v));
+    sessionStorage.setItem("jeopardy-skip-title", "1"); location.reload();
+  } catch (e) { alert("That doesn't look like a Jeopardy config file."); }
+}
+
+async function saveFolder() {
+  if (window.top !== window) return alert("Folder saving is blocked inside an embedded page. Open the game in its own tab.");
+  if (!window.showDirectoryPicker) return alert("This window can't create folders. Open jeopardy.html in Chrome or Edge and save from there.");
+  const saved = {};
+  Object.keys(localStorage).filter(k => k.startsWith("jeopardy-") && k !== "jeopardy-seed").forEach(k => saved[k] = localStorage.getItem(k));
+  const stamp = String(Date.now());
+  const code = `if (localStorage.getItem("jeopardy-seed") !== "${stamp}") {
+  Object.entries(${JSON.stringify(saved).replace(/</g, "\\u003c")}).forEach(([k, v]) => localStorage.setItem(k, v));
+  localStorage.setItem("jeopardy-seed", "${stamp}");
+}`;
+  const mark = "<scr" + 'ipt id="game">';
+  const page = SOURCE.replace(mark, () => "<scr" + 'ipt id="seed">' + code + "</scr" + "ipt>\n" + mark);
+  try {
+    const parent = await showDirectoryPicker({ mode: "readwrite" });
+    const folder = await parent.getDirectoryHandle("Jeopardy " + new Date().toISOString().slice(0, 10) + " " + stamp.slice(-4), { create: true });
+    for (const [name, text] of [["jeopardy.html", page], ["jeopardy_config.json", configText()], ["jeopardy_questions.csv", "\uFEFF" + questions(",")]]) {
+      const out = await (await folder.getFileHandle(name, { create: true })).createWritable();
+      await out.write(text);
+      await out.close();
+    }
+    gameHandle = await folder.getFileHandle("jeopardy_game.csv", { create: true });
+    autosave(); themePanel();
+    alert("Saved to the folder " + folder.name + ". Autosave is on.");
+  } catch (e) { if (e.name !== "AbortError") alert("Could not save: " + e.message); }
+}
+
+function themePanel() {
+  const panel = menu(), draft = JSON.parse(JSON.stringify(data));
+  const bar = (...items) => { const d = el("div", "bar", ""); d.append(...items); panel.append(d); };
+  const btn = (text, action) => { const x = el("button", "", text); x.onclick = action; return x; };
+  const head = text => panel.append(el("h3", "", text));
+  panel.replaceChildren();
+  const top = el("header", "", "");
+  top.append(el("b", "", "Settings"), btn("\u21A9\uFE0E Back to board", () => { closeMenu(); close(); }));
+  panel.append(top);
+  head("Saved game");
+  const game = el("input", "", "");
+  game.type = "file"; game.accept = ".csv";
+  game.onchange = () => game.files[0] && loadGame(game.files[0]);
+  bar(btn("Start autosave", startAutosave), ...(gameHandle ? [el("span", "dot", "")] : []), el("span", "", gameHandle ? "Saving to " + gameHandle.name : "Autosave is off"));
+  bar(el("span", "lbl", "Load game"), game);
+
+  const save1 = btn("\u{1F4BE} Save everything to a new folder", saveFolder);
+  save1.className = "save";
+  panel.append(save1);
+  const reset = btn("\u21BA Reset scores and tiles", askReset);
+  reset.className = "reset";
+  panel.append(reset);
+
+  head("Logo and subtitles");
+  panel.append(
+    field("Top subtitle", brand.top, v => setBrand("top", v)),
+    field("Title", brand.title, v => setBrand("title", v)),
+    field("Bottom subtitle", brand.bottom, v => setBrand("bottom", v)),
+    field("PNG file name (replaces all three)", brand.image.startsWith("data:") ? "" : brand.image, v => setBrand("image", v.trim())));
+  [["topSize", "Top size"], ["titleSize", "Title size"], ["bottomSize", "Bottom size"]].forEach(([key, label]) => {
+    const row = field(label, brand[key] || 100, v => setBrand(key, Number(v))), range = row.querySelector("input");
+    range.type = "range"; range.min = 50; range.max = 200; range.value = brand[key] || 100;
+    panel.append(row);
+  });
+  const png = el("input", "", "");
+  png.type = "file"; png.accept = "image/png";
+  png.onchange = () => {
+    if (!png.files[0]) return;
+    const reader = new FileReader();
+    reader.onload = () => setBrand("image", reader.result);
+    reader.readAsDataURL(png.files[0]);
+  };
+  bar(png, btn("\u{1F5D1}\uFE0E Remove image", () => { setBrand("image", ""); themePanel(); }));
+
+  head("Display colours");
+  let custom = colours;
+  try { custom = JSON.parse(localStorage.getItem("jeopardy-custom")) || colours; } catch (e) {}
+  const outlined = (name, set, action) => {
+    const x = btn(name, action);
+    x.style.border = ".3vw solid " + set[1];
+    x.style.outline = ".15vw solid " + set[2];
+    if (name !== "Custom") {
+      x.textContent = ""; x.title = name; x.className = "sw";
+      x.style.background = set[1]; x.style.border = "0";
+    }
+    return x;
+  };
+  bar(...Object.entries(THEMES).map(([name, set]) => outlined(name, set, () => { paint(set); themePanel(); })),
+    outlined("Custom", custom, () => { paint(custom); themePanel(); }));
+  ["Background", "Tiles", "Text accent", "Categories"].forEach((label, i) => {
+    const picker = el("input", "", ""), hex = el("input", "", "");
+    picker.type = "color"; picker.value = hex.value = colours[i];
+    const change = v => {
+      if (!/^#[0-9a-f]{6}$/i.test(v)) return;
+      paint(colours.map((c, j) => j === i ? v : c));
+      custom = colours;
+      try { localStorage.setItem("jeopardy-custom", JSON.stringify(custom)); } catch (e) {}
+    };
+    picker.oninput = () => { hex.value = picker.value; change(picker.value); };
+    hex.oninput = () => { change(hex.value); picker.value = colours[i]; };
+    bar(el("span", "lbl", label), picker, hex);
+  });
+
+  head("Import questions (replaces the board)");
+  const file = el("input", "", ""), paste = el("textarea", "", "");
+  file.type = "file"; file.accept = ".csv,.xlsx,.xls";
+  file.onchange = async () => {
+    const f = file.files[0];
+    if (!f) return;
+    if (/\.csv$/i.test(f.name)) return importRows(parseText((await f.text()).replace(/^\uFEFF/, "")));
+    if (!window.XLSX) return alert("Excel import needs an internet connection. Paste the cells instead.");
+    const book = XLSX.read(await f.arrayBuffer());
+    importRows(XLSX.utils.sheet_to_json(book.Sheets[book.SheetNames[0]], { header: 1 }));
+  };
+  paste.placeholder = "Or paste cells from Excel / CSV text: category, value, clue, answer";
+  bar(file); panel.append(paste); bar(btn("\u2913 Import pasted rows", () => importRows(parseText(paste.value))));
+
+  head("Export questions (save your changes first)");
+  const out = el("textarea", "", "");
+  out.readOnly = true;
+  bar(btn("\u29C9 Show as text to copy", () => { out.value = questions("\t"); out.focus(); out.select(); }),
+      btn("\u2913 Download CSV", () => download("jeopardy_questions.csv", "\uFEFF" + questions(","), "text/csv")));
+  panel.append(out);
+
+  head("Teams & Scoring");
+  const roster = el("div", "", "");
+  // player changes apply straight away and keep the scores
+  const applyPlayers = () => {
+    draft.players = [...data.players];
+    try { localStorage.setItem(DATA_KEY, JSON.stringify(data)); } catch (e) { alert("Could not save."); }
+    KEY = "jeopardy-state-" + data.game.length + "x" + data.values.length + "x" + data.players.length + "-" + data.dd;
+    save(); draw();
+  };
+  const listPlayers = () => {
+    roster.replaceChildren();
+    data.players.forEach((name, i) => {
+      const box = el("details", "", ""), head = el("summary", "", name), row = el("div", "bar", "");
+      box.open = true;
+      const input = field("Name", name, v => { data.players[i] = v; head.firstChild.textContent = v; applyPlayers(); });
+      input.querySelector("input").className = "";
+      box.append(head, input);
+      row.append(el("span", "lbl", "Colour"), ...Object.entries(SHADES).map(([label, c]) => {
+        const x = btn(label, () => setShade(i, c));
+        x.style.background = c || "var(--tile)";
+        x.title = label;
+        if (c) { x.textContent = ""; x.className = "sw"; }
+        return x;
+      }));
+      const del = btn("\u{1F5D1}\uFE0E Remove", () => {
+        if (data.players.length < 2) return;
+        state.control = state.lastControl = null; data.players.splice(i, 1); state.scores.splice(i, 1); shades.splice(i, 1);
+        setShade(data.players.length, "");
+        applyPlayers(); listPlayers();
+      });
+      del.className = "del";
+      del.addEventListener("click", e => e.preventDefault()); // don't fold the section
+      head.append(del);
+      box.append(row);
+      roster.append(box);
+    });
+  };
+  listPlayers();
+  panel.append(roster);
+  bar(btn("\uFF0B Add player", () => {
+    if (data.players.length >= 9) return;
+    data.players.push("Player " + (data.players.length + 1)); state.scores.push(0);
+    applyPlayers(); listPlayers();
+  }));
+  const values = field("Values (commas)", draft.values.join(", "), v => draft.values = v.split(",").map(Number).filter(n => n > 0));
+  bar(values, btn("Classic", () => {
+    draft.values = [200, 400, 600, 800, 1000];
+    values.querySelector("input").value = draft.values.join(", ");
+  }));
+  panel.append(field("Daily Doubles", draft.dd, v => draft.dd = Math.max(0, parseInt(v, 10) || 0)));
+  const where = el("details", "dd", "");
+  where.append(el("summary", "", "Daily Double locations"), ...state.dd.map(id => {
+    const [c, r] = id.split("-").map(Number);
+    return el("div", "", data.game[c].name + " \u2013 $" + data.values[r] + (state.used.includes(id) ? " (played)" : ""));
+  }));
+  panel.append(where);
+  bar(btn("\u2713 Confirm values and Daily Doubles", () => commit()));
+  panel.append(el("div", "warn", "Confirming will reset the game: scores and used tiles are cleared."));
+
+  head("Categories and questions");
+  draft.game.forEach((cat, c) => {
+    const box = el("details", "draft", "");
+    box.append(el("summary", "", cat.name),
+      field("Name", cat.name, v => { cat.name = v; box.querySelector("summary").textContent = v; }));
+    cat.clues.forEach((q, r) => box.append(
+      field("$" + draft.values[r] + " clue", q[0], v => q[0] = v), el("br", "", ""),
+      field("$" + draft.values[r] + " answer", q[1], v => q[1] = v), el("br", "", ""),
+      imageField("$" + draft.values[r] + " image", q[2], v => q[2] = v)));
+    box.append(btn("\u{1F5D1}\uFE0E Remove category", () => { if (draft.game.length > 1) { draft.game.splice(c, 1); saveData(draft); } }));
+    panel.append(box);
+  });
+  const last = el("details", "draft", "");
+  last.append(el("summary", "", "Final Jeopardy"),
+    ...["category", "clue", "answer"].map(k => field(k[0].toUpperCase() + k.slice(1), draft.final[k], v => draft.final[k] = v)),
+    imageField("Image", draft.final.image, v => draft.final.image = v));
+  panel.append(last);
+
+  const tidy = () => {
+    if (!draft.players.length || !draft.values.length) return false;
+    draft.game.forEach(cat => cat.clues = draft.values.map((_, r) => cat.clues[r] || ["(no clue)", ""]));
+    return true;
+  };
+  const commit = () => tidy() ? saveData(draft) : alert("Add at least one player and one value.");
+  bar(btn("\uFF0B Add category", () => { draft.game.push({ name: "New category", clues: [] }); commit(); }),
+      btn("\u2713 Save changes", commit));
+
+  head("Config file");
+  const config = el("input", "", "");
+  config.type = "file"; config.accept = ".json";
+  config.onchange = () => config.files[0] && loadConfig(config.files[0]);
+  bar(btn("\u2913 Export config", () => download("jeopardy_config.json", configText(), "application/json")));
+  bar(el("span", "lbl", "Load config"), config);
+
+}
+document.getElementById("menuBtn").onclick = e => {
+  e.target.blur();
+  if (menu().classList.contains("open")) return closeMenu();
+  menu().classList.add("open"); themePanel();
+};
+paint(colours);
+
+function editName(i, box) {
+  const input = el("input", "", "");
+  input.value = data.players[i];
+  box.onclick = null;
+  box.replaceChildren(input);
+  let cancelled = false;
+  input.onkeydown = e => {
+    if (e.key === "Escape") cancelled = true;
+    if (e.key === "Enter" || e.key === "Escape") input.blur();
+  };
+  input.onblur = () => {
+    const name = input.value.trim();
+    if (!cancelled && name) {
+      data.players[i] = name;
+      try { localStorage.setItem(DATA_KEY, JSON.stringify(data)); } catch (e) {}
+    }
+    box.textContent = data.players[i];
+    fit();
+    autosave();
+    setTimeout(() => box.onclick = () => editName(i, box));
+  };
+  input.focus(); input.select();
+}
+
+function fit() {
+  document.querySelectorAll("#players .name, #players .score, #board .cat, #badge b, #badge div, #clue").forEach(e => {
+    e.style.fontSize = "";
+    let size = parseFloat(getComputedStyle(e).fontSize);
+    while (size > 6 && (e.scrollWidth > e.clientWidth + 1 || (e.matches(".cat, #clue, .name") && e.scrollHeight > e.clientHeight + 1)))
+      e.style.fontSize = --size + "px";
+  });
+}
+addEventListener("resize", () => fit());
+document.fonts.ready.then(() => fit());
+function status() {
+  document.getElementById("finalBtn").style.display =
+    state.used.length >= data.game.length * data.values.length &&
+    !document.getElementById("clue").classList.contains("open") ? "block" : "none";
+  const b = document.getElementById("menuBtn");
+  b.querySelector(".dot")?.remove();
+  if (gameHandle) b.prepend(el("span", "dot", ""));
+}
+
+function leaderboard(declared, fromFinal) {
+  close(); draw();
+  const end = document.getElementById("end");
+  const money = v => (v < 0 ? "-$" : "$") + Math.abs(v);
+  const ranked = data.players.map((name, i) => ({ name, score: state.scores[i] })).sort((a, b) => b.score - a.score);
+  const winners = ranked.filter(p => p.score === ranked[0].score);
+  const btn = (text, action) => { const b = el("button", "", text); b.onclick = action; return b; };
+  const bar = el("div", "", "");
+  if (!declared) {
+    end.replaceChildren(el("h1", "", "Leaderboard"), ...ranked.map(p => {
+      const row = el("div", p.score === ranked[0].score ? "place first" : "place", "");
+      row.append(el("span", "", (ranked.findIndex(q => q.score === p.score) + 1) + ". " + p.name), el("span", "", money(p.score)));
+      return row;
+    }));
+    bar.append(btn("\u21A9\uFE0E Back to board", closeEnd),
+      btn(winners.length > 1 ? "\u{1F3C6} Confirm tie" : "\u{1F3C6} Confirm winner", () => leaderboard(true, fromFinal)));
+    bar.lastChild.className = fromFinal ? "major" : "minor";
+  } else {
+    end.replaceChildren(el("h1", "", winners.length > 1 ? "It\u2019s a tie!" : "\u{1F3C6} Winner \u{1F3C6}"),
+      el("div", "champ", winners.map(p => p.name).join(" & ")), el("h1", "", money(ranked[0].score)));
+    bar.append(btn("\u21A9\uFE0E Back to leaderboard", () => leaderboard(false, fromFinal)), btn("\u21A9\uFE0E Back to board", closeEnd));
+  }
+  end.append(bar);
+  end.classList.add("open");
+}
+function closeEnd() { document.getElementById("end").classList.remove("open", "ask"); }
+
+function remember() {
+  if (!past) return;
+  const now = JSON.stringify(state);
+  if (now !== last) { past.push(last); last = now; }
+  undoState();
+}
+function undoState() { document.getElementById("undoBtn").disabled = !past.length; }
+function undo() {
+  let previous;
+  // skip steps saved with a different number of players
+  do previous = past.pop(); while (previous && JSON.parse(previous).scores.length !== data.players.length);
+  if (previous) { last = previous; state = JSON.parse(previous); close(); save(); draw(); }
+  undoState();
+}
+
+function askFinal() {
+  if (state.used.length >= data.game.length * data.values.length) return final();
+  close();
+  const end = document.getElementById("end"), bar = el("div", "", "");
+  const btn = (text, action) => { const b = el("button", "", text); b.onclick = action; return b; };
+  bar.append(btn("\u21A9\uFE0E Cancel", closeEnd), btn("\u2605 Continue", () => { closeEnd(); final(); }));
+  end.replaceChildren(el("h1", "", "Play Final Jeopardy?"),
+    el("p", "", "You are going to play Final Jeopardy before the game is done. Are you sure you want to continue?"), bar);
+  end.classList.add("open");
+}
+function syncScores() {
+  document.querySelectorAll("#players .score").forEach((box, i) => {
+    if (box.querySelector("input")) return; // being typed in
+    const v = state.scores[i], text = (v < 0 ? "-$" : "$") + Math.abs(v);
+    if (box.textContent !== text) box.textContent = text;
+    box.classList.toggle("neg", v < 0);
+  });
+}
+["click", "keyup", "change", "focusout"].forEach(type =>
+  addEventListener(type, () => setTimeout(syncScores), true));
+
+function addScore(i, sign) {
+  if (i >= data.players.length || locked) return;
+  state.scores[i] += sign * value; save(); draw();
+  document.querySelectorAll("#players .score")[i]?.classList.add("bump");
+}
+
+function show(question, image) {
+  backAction = null; backLabel(false);
+  unhold();
+  const pic = $("pic");
+  pic.onerror = () => pic.style.display = "none";
+  pic.style.display = image ? "block" : "none";
+  if (image) pic.src = image;
+  pic.onload = () => fit();
+  requestAnimationFrame(fit);
+  $("question").textContent = question;
+  $("answer").textContent = "";
+  $("panel").replaceChildren();
+  $("clue").classList.add("open");
+  document.body.classList.add("showing");
+}
+
+function button(text, action) {
+  const b = el("button", "", text);
+  b.onclick = () => action(b);
+  return b;
+}
+
+function wagerInput(max) {
+  const i = el("input", "", "");
+  i.type = "password"; // keeps the wager hidden on stream
+  i.placeholder = "Wager (max " + max + ")";
+  return i;
+}
+const read = (input, max) => Math.min(max, Math.max(0, parseInt(input.value, 10) || 0));
+const maxFor = i => Math.max(state.scores[i], ...data.values);
+
+function open(clue, v, id) {
+  const daily = state.dd.includes(id) && !state.used.includes(id);
+  wagerer = null; openId = id; penalised = new Set(); state.control = null;
+  current = clue; value = v; step = 0; locked = daily;
+  if (!state.used.includes(id)) state.used.push(id);
+  save(); draw();
+  if (!daily) { show(clue[0], clue[2]); return judge(false); }
+  show("Daily Double!");
+  data.players.forEach((name, p) => $("panel").append(button(name, () => {
+    const max = maxFor(p), input = wagerInput(max);
+    input.type = "text"; wagerer = p; state.control = state.lastControl = p; save(); draw();
+    $("panel").replaceChildren(el("div", "", name), input, button("\u25B6\uFE0E Show the clue", () => {
+      value = input.value.trim() ? read(input, max) : v; locked = false; show(clue[0], clue[2]); judge(false);
+    }));
+  })));
+}
+
+var pause, openId = null, penalised = new Set(), backAction = null;
+function unhold() {
+  clearTimeout(pause);
+  $("panel").style.display = ""; $("panel").classList.remove("enter"); $("clue").classList.remove("solo");
+}
+function enterAfter(ms) {
+  const panel = $("panel");
+  unhold();
+  panel.style.display = "none"; $("clue").classList.add("solo");
+  pause = setTimeout(() => {
+    const text = ["question", "answer", "pic"].map($), from = text.map(e => e.offsetTop);
+    unhold(); panel.classList.add("enter"); fit();
+    text.forEach((e, n) => e.animate([{ translate: `0 ${from[n] - e.offsetTop}px` }, { translate: "0 0" }],
+      { duration: 550, easing: "cubic-bezier(.2,.8,.2,1)" }));
+    pause = setTimeout(() => panel.classList.remove("enter"), 800);
+  }, ms);
+}
+function backLabel(hide) { $("back").textContent = hide ? "\u21A9\uFE0E Hide answer" : "\u21A9\uFE0E Back"; }
+function hideAnswer() {
+  unhold(); step = 0; $("answer").textContent = ""; backAction = null; backLabel(false);
+  state.answered = (state.answered || []).filter(id => id !== openId);
+  save(); status(); judge(false); fit();
+}
+function judge(reveal) {
+  const who = wagerer === null ? data.players.map((_, i) => i) : [wagerer];
+  const rowOf = (cls, make) => { const d = el("div", "teams", ""); who.forEach(i => d.append(make(i, cls))); return d; };
+  const chip = (i, text, cls, action) => {
+    const b = button(text, action);
+    b.className = cls;
+    if (shades[i]) { const dot = el("span", "team", ""); dot.style.background = shades[i]; b.prepend(dot); }
+    return b;
+  };
+  const wrong = rowOf("no", (i, cls) => chip(i, data.players[i] + " \u2212$" + value, penalised.has(i) ? cls + " picked" : cls, () => {
+    if (wagerer !== null) { state.scores[i] -= value; save(); close(); return draw(); }
+    const had = penalised.has(i);
+    state.scores[i] += had ? value : -value;
+    had ? penalised.delete(i) : penalised.add(i);
+    save(); draw(); judge(reveal);
+  }));
+  if (!reveal) return $("panel").replaceChildren();
+  $("panel").replaceChildren(wrong);
+  const later = button("Score later", close);
+  later.className = "home";
+  $("panel").prepend(rowOf("yes", (i, cls) => chip(i, data.players[i] + " +$" + value, penalised.has(i) ? cls + " dim" : cls, () => {
+    if (penalised.delete(i)) state.scores[i] += value; // right replaces wrong
+    state.control = state.lastControl = i;
+    addScore(i, 1); close();
+  })));
+  $("panel").append(later);
+}
+
+// Final Jeopardy: three screens, and Back returns to the one before
+function final(screen = 0) {
+  if (!screen) close();
+  locked = true; value = 0; draw();
+  const f = state.final = state.final || { wagers: [], applied: [] };
+  if (screen === 0) {
+    show(data.final.category);
+    const inputs = data.players.map((name, i) => {
+      const before = state.scores[i] - (f.applied[i] || 0), pity = before < 0;
+      const row = el("div", "wrow", ""), normal = wagerInput(Math.max(0, before));
+      let input = normal, max = Math.max(0, before);
+      row.append(el("span", "", name), normal);
+      if (pity) {
+        input = el("input", "pity", ""); input.type = "text"; input.placeholder = "Pity wager"; max = 1000000;
+        input.value = f.wagers[i] || 100;
+        normal.replaceWith(input); // the yellow box takes the wager box's place
+        row.append(el("span", "pitytag", "Pity wager"));
+      } else normal.value = f.wagers[i] ?? "";
+      $("panel").append(row);
+      return { input, max };
+    });
+    $("panel").append(button("\u25B6\uFE0E Show the clue", () => {
+      f.wagers = inputs.map(x => x.input.type === "text" && !x.input.value.trim() ? 100 : read(x.input, x.max)); save(); final(1);
+    }));
+    backAction = close;
+  } else if (screen === 1) {
+    show(data.final.clue, data.final.image);
+    $("panel").append(button("Reveal and score", () => final(2)));
+    backAction = () => final(0);
+  } else {
+    show(data.final.clue, data.final.image);
+    $("answer").textContent = data.final.answer;
+    backLabel(true);
+    enterAfter(2000);
+    const board = button("", () => leaderboard(false, true)), hint = el("div", "hint", "");
+    f.marks = f.marks || [];
+    const check = () => {
+      const left = data.players.filter((_, i) => !f.marks[i]).length;
+      board.disabled = left > 0;
+      board.textContent = (left ? "\u{1F512}" : "\u{1F3C6}") + " Leaderboard";
+      hint.textContent = left ? "Mark every player Right or Wrong to unlock (" + left + " left)" : "";
+    };
+    data.players.forEach((name, i) => {
+      const row = el("div", "row2", ""), side = el("div", "", ""), wager = f.wagers[i] || 0;
+      const mark = sign => {
+        state.scores[i] += sign * wager - (f.applied[i] || 0);
+        f.applied[i] = sign * wager; f.marks[i] = sign; state.final = f;
+        save(); draw();
+      };
+      const choices = [[1, "\u2713 Right", "yes"], [-1, "\u2715 Wrong", "no"]].map(([sign, text, cls]) => {
+        const c = button(text, () => { mark(sign); paintRow(); check(); });
+        c.dataset.sign = sign; c.dataset.base = cls;
+        return c;
+      });
+      const paintRow = () => choices.forEach(c => c.className =
+        c.dataset.base + (!f.marks[i] ? "" : Number(c.dataset.sign) === f.marks[i] ? " picked" : " dim"));
+      if (f.marks[i]) mark(f.marks[i]); // re-apply if the wager was changed
+      side.append(...choices);
+      row.append(el("span", "", name + " ($" + wager + ")"), side);
+      $("panel").append(row);
+      paintRow();
+    });
+    check();
+    const home = button("\u21A9\uFE0E Back to board", close);
+    home.className = "home";
+    $("panel").append(board, hint, home);
+    backAction = () => final(1);
+  }
+}
+
+function advance() {
+  if (!current || locked) return;
+  if (step === 0) { $("answer").textContent = current[1]; step = 1;
+    state.answered = [...(state.answered || []), openId]; judge(true); enterAfter(1000); backAction = hideAnswer; backLabel(true); save(); status(); fit(); return; }
+  close();
+}
+
+function close() {
+  backAction = null;
+  current = null; locked = false;
+  $("clue").classList.remove("open");
+  document.body.classList.remove("showing");
+  status();
+}
+
+$("clue").onclick = e => { if (!e.target.closest("#panel, #back") && step === 0) advance(); };
+$("finalBtn").onclick = e => { e.target.blur(); final(); };
+$("finalSide").onclick = e => { e.target.blur(); askFinal(); };
+$("endBtn").onclick = e => { e.target.blur(); leaderboard(false); };
+$("undoBtn").onclick = e => { e.target.blur(); undo(); };
+undoState();
+$("panel").onclick = e => e.stopPropagation();
+$("back").onclick = e => { e.target.blur(); (backAction || close)(); };
+document.addEventListener("keydown", e => {
+  if ($("title").classList.contains("open")) {
+    if (["Enter", "Space", "Escape"].includes(e.code)) { e.preventDefault(); hideTitle(); }
+    return;
+  }
+  if (e.code === "Enter" && document.activeElement === $("brand")) return showTitle();
+  if ($("end").classList.contains("open")) { if (e.code === "Escape") closeEnd(); return; }
+  if (/INPUT|TEXTAREA/.test(e.target.tagName) || menu().classList.contains("open")) { if (e.code === "Escape" && menu().classList.contains("open")) closeMenu(); return; }
+  const n = /^Digit[1-9]$/.test(e.code) ? Number(e.code[5]) - 1 : -1;
+  if (n > -1 && !locked) {
+    if (current && !e.shiftKey && n < data.players.length) state.control = state.lastControl = n;
+    addScore(n, e.shiftKey ? -1 : 1);
+  }
+  else if (e.code === "Space") { e.preventDefault(); advance(); }
+  else if (e.code === "Escape") close();
+  else if (e.code === "KeyF") final();
+  else if (e.code === "KeyT") document.getElementById("menuBtn").click();
+  else if (e.code === "KeyR" && e.shiftKey) { state = fresh(); value = 0; save(); close(); draw(); }
+});
+function showTitle() {
+  close(); closeEnd(); menu().classList.remove("open");
+  const screen = $("title"), parts = [];
+  if (brand.image) {
+    const img = el("img", "", ""); img.src = brand.image; parts.push(img);
+  } else {
+    [["sub", brand.top, brand.topSize], ["big", brand.title, brand.titleSize], ["sub", brand.bottom, brand.bottomSize]]
+      .forEach(([cls, text, size]) => {
+        if (!text) return;
+        const part = el("div", cls, text); part.style.setProperty("--k", (size || 100) / 100); parts.push(part);
+      });
+  }
+  const play = el("button", "", "\u25B6\uFE0E Play");
+  play.onclick = hideTitle;
+  screen.replaceChildren(...parts, play);
+  screen.classList.remove("leaving"); screen.classList.add("open");
+  play.focus({ preventScroll: true });
+}
+function hideTitle() {
+  const screen = $("title");
+  if (screen.classList.contains("leaving")) return;
+  screen.classList.add("leaving");
+  document.body.classList.add("waiting");
+  setTimeout(() => { screen.classList.remove("open", "leaving"); intro(); }, 560);
+}
+$("brand").onclick = showTitle;
+$("brand").tabIndex = 0;
+
+// the clue grows out of whatever was clicked
+document.addEventListener("pointerdown", e => {
+  if (!e.target.closest("#board")) return;
+  $("clue").style.transformOrigin = `${e.clientX / .9}px ${e.clientY / .9}px`;
+});
+draw();
+function intro() {
+  const n = data.values.length + 1;
+  document.querySelectorAll("#board .cell").forEach((c, i) => c.style.animationDelay = (i % n) * .07 + Math.floor(i / n) * .05 + "s");
+  document.body.classList.remove("waiting");
+  document.body.classList.add("intro");
+  setTimeout(() => document.body.classList.remove("intro"), 1400);
+}
+// show on start, but not when Settings reloads the page
+let skip = false;
+try { skip = sessionStorage.getItem("jeopardy-skip-title"); sessionStorage.removeItem("jeopardy-skip-title"); } catch (e) {}
+if (skip) intro(); else showTitle();
+try {
+  const note = sessionStorage.getItem("jeopardy-toast");
+  sessionStorage.removeItem("jeopardy-toast");
+  if (note) toast(note);
+} catch (e) {}
+// tell the person what each Settings change did
+const note = (target, done) => {
+  if (target.type === "file") { if (target.closest(".draft")) { unsaved = true; toast("Image added. Click Save changes to keep it."); } else if (target.accept.startsWith("image")) toast("Image updated."); return; }
+  if (target.closest(".draft")) { unsaved = true; toast("Not saved yet. Click Save changes."); }
+  else toast(done);
+};
+menu().addEventListener("change", e => {
+  const label = e.target.closest("label")?.firstChild?.textContent.trim();
+  if (/^(Values|Daily Doubles)/.test(label)) { unsaved = true; return toast("Not saved yet. Click Confirm values."); }
+  note(e.target, (label || "Setting") + " updated.");
+}, true);
+menu().addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const text = b.textContent + " " + b.title;
+  if (/Remove image/.test(text)) toast("Image removed.");
+  else if (/Add player/.test(text)) toast("Player added.");
+  else if (b.classList.contains("del")) toast("Player removed.");
+  else if (b.closest("details") && !b.closest(".draft") && /Theme|Ruby|Orange|Emerald|Teal|Purple|Pink|Graphite/.test(text)) toast("Player colour updated.");
+  else if (b.classList.contains("sw") || /Custom/.test(text)) toast("Display colours updated.");
+  else if (/Classic/.test(text)) { unsaved = true; toast("Classic values filled in. Click Confirm values."); }
+}, true);
+</script>
+</body>
+</html>
