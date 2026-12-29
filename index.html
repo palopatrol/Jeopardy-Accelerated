@@ -315,10 +315,38 @@
     opacity: 0; pointer-events: none; translate: -50% 2vw; transition: opacity .35s, translate .35s; }
   #toast.show { opacity: 1; translate: -50% 0; }
   #end.ask { z-index: 9; }
+  html, body, #clue, #end, #theme, #title { cursor: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2732%27%20height%3D%2732%27%3E%3Cpath%20d%3D%27M4%203%20L27%2015%20L17%2017%20L13%2027%20Z%27%20fill%3D%27%23ffcc4d%27%20stroke%3D%27%23111%27%20stroke-width%3D%272%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E") 4 3, auto; }
+  button, button.cell, summary, #brand, #players .name, #players .score, input[type=file], input[type=range], input::file-selector-button { cursor: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2732%27%20height%3D%2732%27%3E%3Cpath%20d%3D%27M16%202%20L20%2012%20L30%2012%20L22%2019%20L25%2029%20L16%2023%20L7%2029%20L10%2019%20L2%2012%20L12%2012%20Z%27%20fill%3D%27%23ffcc4d%27%20stroke%3D%27%23111%27%20stroke-width%3D%272%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E") 16 16, pointer !important; }
+  #pic { max-height: 52vh; max-width: 90%; }
+  #bg, #title::before { content: ""; position: absolute; inset: -5.6vh -5.6vw; z-index: -1; pointer-events: none; opacity: .5;
+    background-image: radial-gradient(circle, #ffffff66 0 1px, transparent 2px), radial-gradient(circle, var(--accent) 0 1px, transparent 2.5px),
+      radial-gradient(circle, color-mix(in srgb, var(--tile), transparent 40%) 0, transparent 60%);
+    background-size: 170px 170px, 290px 290px, 60vw 60vw; animation: drift 90s linear infinite; }
+  @keyframes drift { to { background-position: 170px 340px, -290px 580px, 60vw 60vw; } }
+  #helpBtn { flex: none; font: 500 1vw Oswald, sans-serif; align-self: flex-start; padding: .2vw .9vw; border: 1px solid #ffffff55; border-radius: 99px; background: #0005; color: #fff; }
+  #end .help { max-width: 70vw; text-align: left; font: 500 1.5vw/1.6 Oswald, sans-serif; }
+  #helpBtn { align-self: stretch; font: 500 1.2vw Oswald, sans-serif; padding: .4vw; border: 0; border-radius: 99px; color: #222;
+    background: linear-gradient(160deg, #d9cf9f, #bdb079 55%, #958a5a); box-shadow: inset 0 .15vw 0 #ffffff88, inset 0 -.25vw .4vw #0005, 0 .3vw .6vw #000a; }
+  #helpBtn:hover { filter: brightness(1.1); }
+  /* picture clues: the image leads, the clue text steps back */
+  #clue.hasPic #question { font-size: 2.2vw; }
+  #clue.hasPic #answer { font-size: 5.2vw; margin-top: 1.5vw; }
+  #clue.hasPic #pic { height: 60vh; max-height: 60vh; width: auto; max-width: 90%; object-fit: contain; margin-top: 1.5vw; transition: height .55s, max-height .55s; }
+  #clue.hasPic:has(#answer:not(:empty)) #pic { height: 44vh; max-height: 44vh; }
+  #clue.hasPic:has(#answer:not(:empty)):has(#panel .teams, #panel .row2) #pic { height: 34vh; max-height: 34vh; }
+  #helpBtn { color: #fff; background: linear-gradient(160deg, color-mix(in srgb, var(--accent), #000 30%), color-mix(in srgb, var(--accent), #000 45%) 55%, color-mix(in srgb, var(--accent), #000 60%)); text-shadow: 0 1px 2px #000a; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 1vw; width: 74vw; text-align: left; font-family: Oswald, sans-serif; }
+  .card { display: flex; gap: 1vw; align-items: center; padding: .8vw 1.2vw; border-radius: 1vw; border-left: .4vw solid var(--c);
+    background: linear-gradient(160deg, #ffffff1f, #0006); box-shadow: inset 0 1px 0 #ffffff44, 0 .3vw .7vw #0008; }
+  .card i { font-style: normal; font-size: 2.2vw; width: 3vw; text-align: center; flex: none; color: var(--c); }
+  .card b { display: block; font-size: 1.5vw; font-weight: 700; color: var(--c); }
+  .card span { font-size: 1.15vw; font-weight: 300; line-height: 1.35; }
+  .card.wide { grid-column: 1 / -1; }
 </style>
 </head>
 <body class="waiting">
-<div id="side"><div id="brand"></div><button id="endBtn">&#127942; Leaderboard</button><button id="menuBtn">&#9881;&#65038; Settings</button><button id="finalSide">&#9733; Final Jeopardy</button><div id="players"></div><div id="control"></div><button id="undoBtn">&#8630; Undo</button></div>
+<div id="bg"></div>
+<div id="side"><div id="brand"></div><button id="endBtn">&#127942; Leaderboard</button><button id="menuBtn">&#9881;&#65038; Settings</button><button id="finalSide">&#9733; Final Jeopardy</button><div id="players"></div><div id="control"></div><button id="undoBtn">&#8630; Undo</button><button id="helpBtn">? Help</button></div>
 <div id="main"><div id="board"></div><button id="finalBtn">&#9733; Final Jeopardy</button></div>
 <div id="title"></div>
 <div id="toast"></div>
@@ -331,7 +359,7 @@
 document.getElementById("seed")?.remove();
 const SOURCE = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
 // ===== EDIT YOUR GAME HERE =====
-const PLAYERS = ["Player 1", "Player 2", "Player 3"]; // add or remove names (up to 9 for number keys)
+const PLAYERS = ["Player/Team 1", "Player/Team 2", "Player/Team 3"]; // add or remove names (up to 9 for number keys)
 const VALUES = [200, 400, 600, 800, 1000];             // one value per row
 const CATEGORY_COUNT = 5;                              // number of columns
 const DAILY_DOUBLES = 2;                               // how many are hidden on the board
@@ -348,6 +376,7 @@ const FINAL = { category: "Final category", clue: "Your Final Jeopardy clue", an
 const DATA_KEY = "jeopardy-data";
 let data = { players: PLAYERS, values: VALUES, dd: DAILY_DOUBLES, game: GAME, final: FINAL };
 try { data = JSON.parse(localStorage.getItem(DATA_KEY)) || data; } catch (e) {}
+data.players = data.players.map(n => n.replace(/^Player (\d)$/, "Player/Team $1"));
 let KEY = "jeopardy-state-" + data.game.length + "x" + data.values.length + "x" + data.players.length + "-" + data.dd;
 function fresh() {
   const ids = data.game.flatMap((cat, c) => cat.clues.map((_, r) => c + "-" + r));
@@ -395,8 +424,8 @@ function draw() {
       (state.scores[i] < 0 ? "-$" : "$") + Math.abs(state.scores[i]));
     score.onclick = () => editScore(i, score);
     const minus = el("button", "ctl", "−"), plus = el("button", "ctl", "+");
-    minus.onclick = () => addScore(i, -1);
-    plus.onclick = () => addScore(i, 1);
+    minus.onclick = () => addScore(i, -1, 200);
+    plus.onclick = () => addScore(i, 1, 200);
     tint(box, i);
     if (data.players.length > 4) box.classList.add("compact");
     const title = el("div", "name", name), row = el("div", "row", "");
@@ -578,10 +607,10 @@ function imageField(label, value, set) {
     c.width = bmp.width * k; c.height = bmp.height * k;
     c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
     set(c.toDataURL("image/webp", .85));
-    input.value = ""; input.placeholder = "Image added - click Save changes";
+    input.value = ""; input.placeholder = "Image added"; flush(); toast("Saved.");
   };
   const remove = el("button", "", "\u{1F5D1}\uFE0E Remove");
-  remove.onclick = () => { set(""); input.value = ""; input.placeholder = ""; pick.value = ""; };
+  remove.onclick = () => { set(""); input.value = ""; input.placeholder = ""; pick.value = ""; flush(); toast("Saved."); };
   box.append(name, pick, remove);
   return box;
 }
@@ -627,7 +656,28 @@ async function loadGame(file) {
   save(); close(); draw(); themePanel();
 }
 
+var flush = () => {};
+function applyBoard(draft) {
+  if (!draft.values.length || !draft.players.length) return alert("Keep at least one value.");
+  const next = JSON.parse(JSON.stringify(draft));
+  next.players = data.players;
+  next.game.forEach(cat => cat.clues = next.values.map((_, r) => cat.clues[r] || ["(no clue)", ""]));
+  const reshaped = next.game.length !== data.game.length, redeal = reshaped || next.dd !== data.dd || next.values.length !== data.values.length;
+  data = next;
+  if (redeal) {
+    const inside = id => { const [c, r] = id.split("-").map(Number); return c < data.game.length && r < data.values.length; };
+    state.used = reshaped ? [] : state.used.filter(inside);
+    state.answered = (state.answered || []).filter(id => state.used.includes(id));
+    state.dd = fresh().dd;
+    past = [];
+  }
+  KEY = "jeopardy-state-" + data.game.length + "x" + data.values.length + "x" + data.players.length + "-" + data.dd;
+  try { localStorage.setItem(DATA_KEY, JSON.stringify(data)); } catch (e) { alert("Could not save."); }
+  save(); draw(); themePanel(); toast("Saved.");
+}
+
 function questions(sep) {
+  flush();
   const fileName = v => v && !v.startsWith("data:") ? v : "";
   const rows = [["category", "value", "clue", "answer", "image"],
     ...data.game.flatMap(cat => cat.clues.map((q, r) => [cat.name, data.values[r], q[0], q[1], fileName(q[2])])),
@@ -636,6 +686,7 @@ function questions(sep) {
 }
 // settings, questions and pictures, without scores
 function configText() {
+  flush();
   const settings = { "jeopardy-data": JSON.stringify(data) };
   Object.keys(localStorage).filter(k => k.startsWith("jeopardy-") && !/^jeopardy-(state|seed)/.test(k))
     .forEach(k => settings[k] = localStorage.getItem(k));
@@ -659,6 +710,7 @@ async function loadConfig(file) {
 }
 
 async function saveFolder() {
+  flush();
   if (window.top !== window) return alert("Folder saving is blocked inside an embedded page. Open the game in its own tab.");
   if (!window.showDirectoryPicker) return alert("This window can't create folders. Open jeopardy.html in Chrome or Edge and save from there.");
   const saved = {};
@@ -757,27 +809,6 @@ function themePanel() {
     bar(el("span", "lbl", label), picker, hex);
   });
 
-  head("Import questions (replaces the board)");
-  const file = el("input", "", ""), paste = el("textarea", "", "");
-  file.type = "file"; file.accept = ".csv,.xlsx,.xls";
-  file.onchange = async () => {
-    const f = file.files[0];
-    if (!f) return;
-    if (/\.csv$/i.test(f.name)) return importRows(parseText((await f.text()).replace(/^\uFEFF/, "")));
-    if (!window.XLSX) return alert("Excel import needs an internet connection. Paste the cells instead.");
-    const book = XLSX.read(await f.arrayBuffer());
-    importRows(XLSX.utils.sheet_to_json(book.Sheets[book.SheetNames[0]], { header: 1 }));
-  };
-  paste.placeholder = "Or paste cells from Excel / CSV text: category, value, clue, answer";
-  bar(file); panel.append(paste); bar(btn("\u2913 Import pasted rows", () => importRows(parseText(paste.value))));
-
-  head("Export questions (save your changes first)");
-  const out = el("textarea", "", "");
-  out.readOnly = true;
-  bar(btn("\u29C9 Show as text to copy", () => { out.value = questions("\t"); out.focus(); out.select(); }),
-      btn("\u2913 Download CSV", () => download("jeopardy_questions.csv", "\uFEFF" + questions(","), "text/csv")));
-  panel.append(out);
-
   head("Teams & Scoring");
   const roster = el("div", "", "");
   // player changes apply straight away and keep the scores
@@ -792,7 +823,7 @@ function themePanel() {
     data.players.forEach((name, i) => {
       const box = el("details", "", ""), head = el("summary", "", name), row = el("div", "bar", "");
       box.open = true;
-      const input = field("Name", name, v => { data.players[i] = v; head.firstChild.textContent = v; applyPlayers(); });
+      const input = field("Player/Team", name, v => { data.players[i] = v; head.firstChild.textContent = v; applyPlayers(); });
       input.querySelector("input").className = "";
       box.append(head, input);
       row.append(el("span", "lbl", "Colour"), ...Object.entries(SHADES).map(([label, c]) => {
@@ -817,25 +848,26 @@ function themePanel() {
   };
   listPlayers();
   panel.append(roster);
-  bar(btn("\uFF0B Add player", () => {
+  bar(btn("\uFF0B Add player/team", () => {
     if (data.players.length >= 9) return;
-    data.players.push("Player " + (data.players.length + 1)); state.scores.push(0);
+    data.players.push("Player/Team " + (data.players.length + 1)); state.scores.push(0);
     applyPlayers(); listPlayers();
   }));
   const values = field("Values (commas)", draft.values.join(", "), v => draft.values = v.split(",").map(Number).filter(n => n > 0));
   bar(values, btn("Classic", () => {
     draft.values = [200, 400, 600, 800, 1000];
     values.querySelector("input").value = draft.values.join(", ");
+    commit();
   }));
-  panel.append(field("Daily Doubles", draft.dd, v => draft.dd = Math.max(0, parseInt(v, 10) || 0)));
+  const doubles = field("Daily Doubles", draft.dd, v => draft.dd = Math.max(0, parseInt(v, 10) || 0));
+  panel.append(doubles);
+  [values, doubles].forEach(f => f.querySelector("input").onchange = () => commit());
   const where = el("details", "dd", "");
   where.append(el("summary", "", "Daily Double locations"), ...state.dd.map(id => {
     const [c, r] = id.split("-").map(Number);
     return el("div", "", data.game[c].name + " \u2013 $" + data.values[r] + (state.used.includes(id) ? " (played)" : ""));
   }));
   panel.append(where);
-  bar(btn("\u2713 Confirm values and Daily Doubles", () => commit()));
-  panel.append(el("div", "warn", "Confirming will reset the game: scores and used tiles are cleared."));
 
   head("Categories and questions");
   draft.game.forEach((cat, c) => {
@@ -846,7 +878,7 @@ function themePanel() {
       field("$" + draft.values[r] + " clue", q[0], v => q[0] = v), el("br", "", ""),
       field("$" + draft.values[r] + " answer", q[1], v => q[1] = v), el("br", "", ""),
       imageField("$" + draft.values[r] + " image", q[2], v => q[2] = v)));
-    box.append(btn("\u{1F5D1}\uFE0E Remove category", () => { if (draft.game.length > 1) { draft.game.splice(c, 1); saveData(draft); } }));
+    box.append(btn("\u{1F5D1}\uFE0E Remove category", () => { if (draft.game.length > 1) { draft.game.splice(c, 1); applyBoard(draft); } }));
     panel.append(box);
   });
   const last = el("details", "draft", "");
@@ -855,14 +887,52 @@ function themePanel() {
     imageField("Image", draft.final.image, v => draft.final.image = v));
   panel.append(last);
 
-  const tidy = () => {
-    if (!draft.players.length || !draft.values.length) return false;
-    draft.game.forEach(cat => cat.clues = draft.values.map((_, r) => cat.clues[r] || ["(no clue)", ""]));
-    return true;
+  const commit = () => applyBoard(draft);
+  bar(btn("\uFF0B Add category", () => { draft.game.push({ name: "New category", clues: [] }); commit(); }));
+
+
+  head("Import questions (replaces the board)");
+  const file = el("input", "", ""), paste = el("textarea", "", "");
+  file.type = "file"; file.accept = ".csv,.xlsx,.xls";
+  file.onchange = async () => {
+    const f = file.files[0];
+    if (!f) return;
+    if (/\.csv$/i.test(f.name)) return importRows(parseText((await f.text()).replace(/^\uFEFF/, "")));
+    if (!window.XLSX) return alert("Excel import needs an internet connection. Paste the cells instead.");
+    const book = XLSX.read(await f.arrayBuffer());
+    importRows(XLSX.utils.sheet_to_json(book.Sheets[book.SheetNames[0]], { header: 1 }));
   };
-  const commit = () => tidy() ? saveData(draft) : alert("Add at least one player and one value.");
-  bar(btn("\uFF0B Add category", () => { draft.game.push({ name: "New category", clues: [] }); commit(); }),
-      btn("\u2713 Save changes", commit));
+  paste.placeholder = "Or paste cells from Excel / CSV text: category, value, clue, answer";
+  bar(file); panel.append(paste); bar(btn("\u2913 Import pasted rows", () => importRows(parseText(paste.value))));
+
+  head("Export questions");
+  const out = el("textarea", "", "");
+  out.readOnly = true;
+  bar(btn("\u29C9 Show as text to copy", () => { out.value = questions("\t"); out.focus(); out.select(); }),
+      btn("\u2913 Download CSV", () => download("jeopardy_questions.csv", "\uFEFF" + questions(","), "text/csv")));
+  panel.append(out);
+
+  head("Sound");
+  [["sfx", "Sound effects"], ["music", "Background music"]].forEach(([key, label]) => {
+    const row = field(label, "", () => {}), box = row.querySelector("input");
+    box.className = ""; box.type = "checkbox"; box.checked = audio[key]; box.oninput = null;
+    box.onchange = () => setAudio(key, box.checked);
+    panel.append(row);
+  });
+  panel.append(field("Own music file name", audio.file || "", v => setAudio("file", v.trim())));
+  flush = () => {
+    draft.game.forEach(cat => cat.clues = data.values.map((_, r) => cat.clues[r] || ["(no clue)", ""]));
+    data.game = JSON.parse(JSON.stringify(draft.game)); data.final = JSON.parse(JSON.stringify(draft.final));
+    try { localStorage.setItem(DATA_KEY, JSON.stringify(data)); } catch (e) { toast("Could not save."); }
+    draw();
+  };
+  // Import and Export fold up under Categories and questions
+  [...panel.querySelectorAll("h3")].filter(h => /^(Import|Export) questions/.test(h.textContent)).forEach(h => {
+    const box = el("details", "", "");
+    box.append(el("summary", "", h.textContent));
+    while (h.nextSibling && h.nextSibling.tagName !== "H3") box.append(h.nextSibling);
+    h.replaceWith(box);
+  });
 
   head("Config file");
   const config = el("input", "", "");
@@ -923,6 +993,7 @@ function status() {
 }
 
 function leaderboard(declared, fromFinal) {
+  if (declared) sfx("win");
   close(); draw();
   const end = document.getElementById("end");
   const money = v => (v < 0 ? "-$" : "$") + Math.abs(v);
@@ -985,9 +1056,60 @@ function syncScores() {
 ["click", "keyup", "change", "focusout"].forEach(type =>
   addEventListener(type, () => setTimeout(syncScores), true));
 
-function addScore(i, sign) {
+let audio = { sfx: true, music: false }, ctx, loop, track;
+try { audio = JSON.parse(localStorage.getItem("jeopardy-audio")) || audio; } catch (e) {}
+function tone(freq, at, len, type, vol) {
+  ctx = ctx || new AudioContext(); ctx.resume();
+  const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + at;
+  o.type = type; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(.4, len / 3)); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + len);
+}
+function sfx(name) {
+  if (!audio.sfx) return;
+  const notes = { open: [392, 587], reveal: [523, 784], right: [523, 659, 784], wrong: [196, 147], daily: [392, 494, 587, 784, 988], win: [523, 659, 784, 1047, 784, 1047] }[name];
+  notes.forEach((f, n) => tone(f, n * .09, .25, name === "wrong" ? "sawtooth" : "triangle", .12));
+}
+function music() {
+  clearInterval(loop); loop = null;
+  if (track) { track.pause(); track = null; }
+  if (!audio.music) return;
+  if (audio.file) { track = new Audio(audio.file); track.loop = true; track.volume = .3; track.play().catch(() => toast("Could not play that music file.")); return; }
+  const chords = [[220, 262, 330], [175, 220, 262], [196, 247, 294], [165, 196, 247]];
+  let n = 0;
+  const bar = () => chords[n++ % 4].forEach((f, i) => { tone(f, 0, 3.8, "sine", .035); tone(f * 2, i * .9 + .2, .7, "triangle", .02); });
+  bar(); loop = setInterval(bar, 3600);
+}
+function setAudio(key, v) {
+  audio[key] = v;
+  try { localStorage.setItem("jeopardy-audio", JSON.stringify(audio)); } catch (e) {}
+  if (key !== "sfx") music();
+}
+function help() {
+  close();
+  const end = document.getElementById("end"), list = el("div", "cards", ""), back = el("button", "", "\u21A9\uFE0E Back to board");
+  [["\u25B6\uFE0E", "Play a clue", "Click a dollar value, then click the screen to reveal the answer.", "#ffcc4d"],
+   ["\u2713", "Score it", "Green adds, red subtracts, or choose Score manually. The board\u2019s + and \u2212 change scores by 200.", "#4ee08a"],
+   ["\u2726", "Daily Double", "Pick the player or team, enter the wager, then show the clue.", "#ffa45c"],
+   ["\u2605", "Final Jeopardy", "Wager, show the clue, reveal and score. Under 100 points allows a pity wager of up to 100.", "#c99bff"],
+   ["\u270E\uFE0E", "Fix things", "Click a name or score to edit it. Undo steps back. \u21BA reopens a used clue.", "#7fd8ff"],
+   ["\u2699\uFE0E", "Settings", "Questions, teams, colours, sound and saving. Edits save as you make them.", "#c8ccd6"],
+   ["\u2328\uFE0E", "Keyboard", "1\u20139 score (Shift subtracts) \u00B7 Space reveals \u00B7 F starts Final Jeopardy \u00B7 Esc goes back", "#ff8fb8"]]
+    .forEach(([icon, title, text, colour], n) => {
+      const card = el("div", n === 6 ? "card wide" : "card", ""), body = el("div", "", "");
+      card.style.setProperty("--c", colour);
+      body.append(el("b", "", title), el("span", "", text));
+      card.append(el("i", "", icon), body);
+      list.append(card);
+    });
+  back.onclick = closeEnd;
+  end.replaceChildren(el("h1", "", "How to play"), list, back);
+  end.classList.add("open");
+}
+
+function addScore(i, sign, amount) {
   if (i >= data.players.length || locked) return;
-  state.scores[i] += sign * value; save(); draw();
+  state.scores[i] += sign * (amount || value || 200); sfx(sign > 0 ? "right" : "wrong"); save(); draw();
   document.querySelectorAll("#players .score")[i]?.classList.add("bump");
 }
 
@@ -998,6 +1120,8 @@ function show(question, image) {
   pic.onerror = () => pic.style.display = "none";
   pic.style.display = image ? "block" : "none";
   if (image) pic.src = image;
+  $("clue").classList.toggle("hasPic", !!image);
+  pic.onerror = () => { pic.style.display = "none"; $("clue").classList.remove("hasPic"); };
   pic.onload = () => fit();
   requestAnimationFrame(fit);
   $("question").textContent = question;
@@ -1028,13 +1152,16 @@ function open(clue, v, id) {
   current = clue; value = v; step = 0; locked = daily;
   if (!state.used.includes(id)) state.used.push(id);
   save(); draw();
+  if (!daily) sfx("open");
   if (!daily) { show(clue[0], clue[2]); return judge(false); }
-  show("Daily Double!");
+  show("Daily Double!"); sfx("daily");
+  $("question").animate([{ scale: .1, rotate: "-360deg" }, { scale: 1, rotate: "0deg" }], { duration: 800, easing: "ease-out" });
   data.players.forEach((name, p) => $("panel").append(button(name, () => {
     const max = maxFor(p), input = wagerInput(max);
     input.type = "text"; wagerer = p; state.control = state.lastControl = p; save(); draw();
     $("panel").replaceChildren(el("div", "", name), input, button("\u25B6\uFE0E Show the clue", () => {
-      value = input.value.trim() ? read(input, max) : v; locked = false; show(clue[0], clue[2]); judge(false);
+      value = input.value.trim() ? read(input, max) : v; locked = false; show(clue[0], clue[2]); judge(false); sfx("open");
+      [$("question"), $("pic")].forEach(e => e.animate([{ opacity: 0, scale: .2, rotate: "-8deg" }, { opacity: 1, scale: 1.12, offset: .7 }, { opacity: 1, scale: 1, rotate: "0deg" }], { duration: 900, easing: "ease-out" }));
     }));
   })));
 }
@@ -1074,13 +1201,14 @@ function judge(reveal) {
   const wrong = rowOf("no", (i, cls) => chip(i, data.players[i] + " \u2212$" + value, penalised.has(i) ? cls + " picked" : cls, () => {
     if (wagerer !== null) { state.scores[i] -= value; save(); close(); return draw(); }
     const had = penalised.has(i);
+    sfx(had ? "right" : "wrong");
     state.scores[i] += had ? value : -value;
     had ? penalised.delete(i) : penalised.add(i);
     save(); draw(); judge(reveal);
   }));
   if (!reveal) return $("panel").replaceChildren();
   $("panel").replaceChildren(wrong);
-  const later = button("Score later", close);
+  const later = button("Score manually", close);
   later.className = "home";
   $("panel").prepend(rowOf("yes", (i, cls) => chip(i, data.players[i] + " +$" + value, penalised.has(i) ? cls + " dim" : cls, () => {
     if (penalised.delete(i)) state.scores[i] += value; // right replaces wrong
@@ -1098,13 +1226,13 @@ function final(screen = 0) {
   if (screen === 0) {
     show(data.final.category);
     const inputs = data.players.map((name, i) => {
-      const before = state.scores[i] - (f.applied[i] || 0), pity = before < 0;
+      const before = state.scores[i] - (f.applied[i] || 0), pity = before < 100;
       const row = el("div", "wrow", ""), normal = wagerInput(Math.max(0, before));
       let input = normal, max = Math.max(0, before);
       row.append(el("span", "", name), normal);
       if (pity) {
-        input = el("input", "pity", ""); input.type = "text"; input.placeholder = "Pity wager"; max = 1000000;
-        input.value = f.wagers[i] || 100;
+        input = el("input", "pity", ""); input.type = "text"; input.placeholder = "Pity wager"; max = 100;
+        input.value = f.wagers[i] || ""; input.placeholder = "0";
         normal.replaceWith(input); // the yellow box takes the wager box's place
         row.append(el("span", "pitytag", "Pity wager"));
       } else normal.value = f.wagers[i] ?? "";
@@ -1112,7 +1240,7 @@ function final(screen = 0) {
       return { input, max };
     });
     $("panel").append(button("\u25B6\uFE0E Show the clue", () => {
-      f.wagers = inputs.map(x => x.input.type === "text" && !x.input.value.trim() ? 100 : read(x.input, x.max)); save(); final(1);
+      f.wagers = inputs.map(x => read(x.input, x.max)); save(); final(1);
     }));
     backAction = close;
   } else if (screen === 1) {
@@ -1135,6 +1263,7 @@ function final(screen = 0) {
     data.players.forEach((name, i) => {
       const row = el("div", "row2", ""), side = el("div", "", ""), wager = f.wagers[i] || 0;
       const mark = sign => {
+        sfx(sign > 0 ? "right" : "wrong");
         state.scores[i] += sign * wager - (f.applied[i] || 0);
         f.applied[i] = sign * wager; f.marks[i] = sign; state.final = f;
         save(); draw();
@@ -1163,7 +1292,7 @@ function final(screen = 0) {
 function advance() {
   if (!current || locked) return;
   if (step === 0) { $("answer").textContent = current[1]; step = 1;
-    state.answered = [...(state.answered || []), openId]; judge(true); enterAfter(1000); backAction = hideAnswer; backLabel(true); save(); status(); fit(); return; }
+    sfx("reveal"); state.answered = [...(state.answered || []), openId]; judge(true); enterAfter(1000); backAction = hideAnswer; backLabel(true); save(); status(); fit(); return; }
   close();
 }
 
@@ -1179,6 +1308,7 @@ $("clue").onclick = e => { if (!e.target.closest("#panel, #back") && step === 0)
 $("finalBtn").onclick = e => { e.target.blur(); final(); };
 $("finalSide").onclick = e => { e.target.blur(); askFinal(); };
 $("endBtn").onclick = e => { e.target.blur(); leaderboard(false); };
+$("helpBtn").onclick = e => { e.target.blur(); help(); };
 $("undoBtn").onclick = e => { e.target.blur(); undo(); };
 undoState();
 $("panel").onclick = e => e.stopPropagation();
@@ -1221,6 +1351,7 @@ function showTitle() {
   play.focus({ preventScroll: true });
 }
 function hideTitle() {
+  sfx("reveal"); music();
   const screen = $("title");
   if (screen.classList.contains("leaving")) return;
   screen.classList.add("leaving");
@@ -1254,13 +1385,14 @@ try {
 } catch (e) {}
 // tell the person what each Settings change did
 const note = (target, done) => {
-  if (target.type === "file") { if (target.closest(".draft")) { unsaved = true; toast("Image added. Click Save changes to keep it."); } else if (target.accept.startsWith("image")) toast("Image updated."); return; }
-  if (target.closest(".draft")) { unsaved = true; toast("Not saved yet. Click Save changes."); }
+  if (target.type === "file") { if (!target.closest(".draft") && target.accept.startsWith("image")) toast("Image updated."); return; }
+  if (target.closest(".draft")) toast("Saved.");
   else toast(done);
 };
+menu().addEventListener("input", e => { if (e.target.closest(".draft") && e.target.type !== "file") flush(); });
 menu().addEventListener("change", e => {
   const label = e.target.closest("label")?.firstChild?.textContent.trim();
-  if (/^(Values|Daily Doubles)/.test(label)) { unsaved = true; return toast("Not saved yet. Click Confirm values."); }
+  if (/^(Values|Daily Doubles)/.test(label)) return;
   note(e.target, (label || "Setting") + " updated.");
 }, true);
 menu().addEventListener("click", e => {
@@ -1272,7 +1404,7 @@ menu().addEventListener("click", e => {
   else if (b.classList.contains("del")) toast("Player removed.");
   else if (b.closest("details") && !b.closest(".draft") && /Theme|Ruby|Orange|Emerald|Teal|Purple|Pink|Graphite/.test(text)) toast("Player colour updated.");
   else if (b.classList.contains("sw") || /Custom/.test(text)) toast("Display colours updated.");
-  else if (/Classic/.test(text)) { unsaved = true; toast("Classic values filled in. Click Confirm values."); }
+  
 }, true);
 </script>
 </body>
